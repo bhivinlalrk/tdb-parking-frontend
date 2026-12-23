@@ -1,7 +1,7 @@
 import type { ParkingWindow } from '@/api/types';
 import { getWindowStatus } from '@/features/booking/windowStatus';
 import Button from '@/features/shared/Button';
-import { en } from '@/i18n/en';
+import { useText } from '@/i18n/language';
 import { formatTime } from '@/lib/format';
 
 interface WindowItemProps {
@@ -12,14 +12,15 @@ interface WindowItemProps {
 }
 
 const WindowItem = ({ window, now, isSelected, onSelect }: WindowItemProps) => {
+  const text = useText();
   const status = getWindowStatus(window, now);
   const isOpen = status === 'open';
   const statusText = {
-    open: en.spacesLeft(window.remaining, window.capacity),
-    full: en.windowFull,
-    started: en.windowStarted
+    open: text.spacesLeft(window.remaining, window.capacity),
+    full: text.windowFull,
+    started: text.windowStarted
   }[status];
-  const time = formatTime(window.startsAt, en.locale);
+  const time = formatTime(window.startsAt, text.locale);
 
   const takenPercent = 100 - (window.remaining / window.capacity) * 100;
 
@@ -37,11 +38,11 @@ const WindowItem = ({ window, now, isSelected, onSelect }: WindowItemProps) => {
         {isOpen && (
           <Button
             variant={isSelected ? 'solid' : 'outline'}
-            aria-label={en.selectWindowAt(time)}
+            aria-label={text.selectWindowAt(time)}
             aria-pressed={isSelected}
             onClick={() => onSelect(window.id)}
           >
-            {en.selectWindow}
+            {text.selectWindow}
           </Button>
         )}
       </div>

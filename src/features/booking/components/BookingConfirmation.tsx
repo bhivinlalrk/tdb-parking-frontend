@@ -1,7 +1,9 @@
+import { useRef } from 'react';
 import type { BookingResult } from '@/features/booking/useBookingAttempt';
 import Button from '@/features/shared/Button';
-import { en } from '@/i18n/en';
+import { useText } from '@/i18n/language';
 import { formatDate, formatTime } from '@/lib/format';
+import { useFocusIfLost } from '@/lib/useFocusIfLost';
 
 interface BookingConfirmationProps {
   result: BookingResult;
@@ -10,13 +12,16 @@ interface BookingConfirmationProps {
 }
 
 const BookingConfirmation = ({ result, groundName, onClose }: BookingConfirmationProps) => {
+  const text = useText();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useFocusIfLost(headingRef);
   const { booking, isFromEarlierAttempt } = result;
   const details = [
-    [en.bookingId, booking.id],
-    [en.groundLabel, groundName],
-    [en.dateLabel, formatDate(booking.startsAt, en.locale)],
-    [en.startTimeLabel, formatTime(booking.startsAt, en.locale)],
-    [en.vehiclesLabel, booking.vehicleNumbers.join(', ')]
+    [text.bookingId, booking.id],
+    [text.groundLabel, groundName],
+    [text.dateLabel, formatDate(booking.startsAt, text.locale)],
+    [text.startTimeLabel, formatTime(booking.startsAt, text.locale)],
+    [text.vehiclesLabel, booking.vehicleNumbers.join(', ')]
   ];
 
   return (
@@ -26,6 +31,8 @@ const BookingConfirmation = ({ result, groundName, onClose }: BookingConfirmatio
     >
       <h2
         id="confirmation-heading"
+        ref={headingRef}
+        tabIndex={-1}
         className="flex items-center gap-3 text-xl font-bold text-green-900"
       >
         <span
@@ -34,9 +41,9 @@ const BookingConfirmation = ({ result, groundName, onClose }: BookingConfirmatio
         >
           ✓
         </span>
-        {en.confirmationHeading}
+        {text.confirmationHeading}
       </h2>
-      {isFromEarlierAttempt && <p>{en.earlierBookingNote}</p>}
+      {isFromEarlierAttempt && <p>{text.earlierBookingNote}</p>}
       <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {details.map(([term, value]) => (
           <div key={term}>
@@ -45,7 +52,7 @@ const BookingConfirmation = ({ result, groundName, onClose }: BookingConfirmatio
           </div>
         ))}
       </dl>
-      <Button variant="outline" onClick={onClose}>{en.bookAnother}</Button>
+      <Button variant="outline" onClick={onClose}>{text.bookAnother}</Button>
     </section>
   );
 };

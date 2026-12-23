@@ -61,7 +61,7 @@ describe('safe submit', () => {
     await fillForm(user, ['KL01AB1234']);
     await submit(user);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(en.bookingErrors.NETWORK);
+    expect(await screen.findByText(en.bookingErrors.NETWORK)).toBeInTheDocument();
     expect(screen.getByLabelText(en.nameLabel)).toHaveValue('Anu');
     expect(screen.getByLabelText(en.phoneLabel)).toHaveValue('+91 98765 43210');
     expect(vehicleInput(1)).toHaveValue('KL01AB1234');
@@ -80,7 +80,7 @@ describe('safe submit', () => {
     await openForm(user, '4:00 pm');
     await fillForm(user, ['KL01AB0001', 'KL01AB0002', 'KL01AB0003']);
     await submit(user);
-    expect(await screen.findByRole('alert')).toHaveTextContent(en.bookingErrors.NETWORK);
+    expect(await screen.findByText(en.bookingErrors.NETWORK)).toBeInTheDocument();
     await waitFor(() => expect(windowRow('4:00 pm')).toHaveTextContent(en.windowFull));
 
     setFailure('none');

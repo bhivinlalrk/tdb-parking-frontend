@@ -80,6 +80,60 @@ describe('shareable selection', () => {
     expect(window.location.search).toBe('?ground=nilakkal&date=2026-12-25');
   });
 
+  describe('share button', () => {
+    const PAMPA_LINK = `${window.location.origin}/?ground=pampa&date=2026-12-26`;
+
+    const openPampa = async () => {
+      const user = userEvent.setup();
+      // The view parameter isn't part of the selection, so it must not be shared.
+      openLink('?ground=pampa&date=2026-12-26&view=book');
+      renderApp();
+      return { user, button: await screen.findByRole('button', { name: en.shareLink }) };
+    };
+
+    afterEach(() => {
+      Reflect.deleteProperty(navigator, 'share');
+    });
+
+    it('opens the share menu with a link to the ground and date', async () => {
+      const share = vi.fn(() => Promise.resolve());
+      Object.assign(navigator, { share });
+      const { user, button } = await openPampa();
+      await user.click(button);
+      expect(share).toHaveBeenCalledWith({
+        text: `${en.appTitle}: Pampa, Sat, 26 Dec`, url: PAMPA_LINK
+      });
+    });
+
+    it('copies the link when there is no share menu', async () => {
+      const { user, button } = await openPampa();
+      await user.click(button);
+      expect(await screen.findByText(en.linkCopied)).toBeInTheDocument();
+      await expect(navigator.clipboard.readText()).resolves.toBe(PAMPA_LINK);
+
+      // The message belongs to that link, so it goes when the selection changes.
+      await user.click(await choice('Erumeli'));
+      expect(screen.queryByText(en.linkCopied)).not.toBeInTheDocument();
+    });
+
+    it('does nothing when the pilgrim closes the share menu', async () => {
+      const share = vi.fn(() => Promise.reject(new DOMException('closed', 'AbortError')));
+      Object.assign(navigator, { share });
+      const { user, button } = await openPampa();
+      const writeText = vi.spyOn(navigator.clipboard, 'writeText');
+      await user.click(button);
+      expect(share).toHaveBeenCalled();
+      expect(writeText).not.toHaveBeenCalled();
+    });
+
+    it('shows the link to copy by hand when copying is blocked', async () => {
+      const { user, button } = await openPampa();
+      vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('blocked'));
+      await user.click(button);
+      expect(await screen.findByLabelText(en.copyByHand)).toHaveValue(PAMPA_LINK);
+    });
+  });
+
   it('ignores a slow response for a selection that was already left', async () => {
     const user = userEvent.setup();
     const answer = new Map<string, (windows: ParkingWindow[]) => void>();

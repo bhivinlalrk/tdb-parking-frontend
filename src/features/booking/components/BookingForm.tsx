@@ -8,7 +8,7 @@ import type { BookingAttemptState } from '@/features/booking/useBookingAttempt';
 import { getWindowStatus } from '@/features/booking/windowStatus';
 import Button from '@/features/shared/Button';
 import Field from '@/features/shared/Field';
-import { en } from '@/i18n/en';
+import { useText } from '@/i18n/language';
 import { formatTime } from '@/lib/format';
 
 interface BookingFormProps {
@@ -20,8 +20,9 @@ interface BookingFormProps {
 }
 
 const BookingForm = ({ ground, window, now, bookingAttempt }: BookingFormProps) => {
+  const text = useText();
   // Nothing is marked wrong until the first attempt. After that, errors clear as they are fixed.
-  const { register, handleSubmit, watch, formState: { errors } } = useForm({
+  const { register, handleSubmit, setFocus, watch, formState: { errors } } = useForm({
     resolver: yupResolver(bookingSchema),
     defaultValues: {
       name: '',
@@ -51,17 +52,20 @@ const BookingForm = ({ ground, window, now, bookingAttempt }: BookingFormProps) 
   const hasTooManySpaces = status === 'open' && spaces > maxSpaces;
 
   const onSubmit = ({ name, phone, vehicles }: BookingValues) => {
+    if (hasTooManySpaces) setFocus('spaces');
     if (!canBook || hasTooManySpaces) return;
     bookingAttempt.book({ ground, window, details: { name, phone, vehicleNumbers: vehicles } });
   };
 
-  const problem = () => {
-    if (error && attempt?.window.id === window.id && canBook) return en.bookingErrors[error];
+  const bookingError = error && attempt?.window.id === window.id && canBook
+    ? text.bookingErrors[error]
+    : undefined;
+  const windowProblem = () => {
     if (isUnconfirmed) return undefined;
-    if (status === 'started') return en.selectedWindowStarted;
-    return status === 'full' ? en.selectedWindowFull : undefined;
+    if (status === 'started') return text.selectedWindowStarted;
+    return status === 'full' ? text.selectedWindowFull : undefined;
   };
-  const problemText = problem();
+  const problemText = bookingError ?? windowProblem();
 
   return (
     <form
@@ -71,25 +75,25 @@ const BookingForm = ({ ground, window, now, bookingAttempt }: BookingFormProps) 
       className="space-y-5 rounded-2xl border border-stone-200 border-t-4 border-t-orange-800 bg-white p-4 shadow-sm sm:p-6"
     >
       <h3 id="booking-heading" ref={headingRef} tabIndex={-1} className="text-xl font-bold">
-        {en.formHeading(formatTime(window.startsAt, en.locale))}
+        {text.formHeading(formatTime(window.startsAt, text.locale))}
       </h3>
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label={en.nameLabel} error={errorText(errors.name?.message)}>
+        <Field label={text.nameLabel} error={errorText(text, errors.name?.message)}>
           {(control) => <input {...control} autoComplete="name" {...register('name')} />}
         </Field>
         <Field
-          label={en.phoneLabel}
-          hint={en.phoneHint}
-          error={errorText(errors.phone?.message)}
+          label={text.phoneLabel}
+          hint={text.phoneHint}
+          error={errorText(text, errors.phone?.message)}
         >
           {(control) => (
             <input {...control} type="tel" autoComplete="tel" {...register('phone')} />
           )}
         </Field>
         <Field
-          label={en.spacesLabel}
-          hint={en.spacesHint(maxSpaces)}
-          error={hasTooManySpaces ? en.validation.tooManySpaces : undefined}
+          label={text.spacesLabel}
+          hint={text.spacesHint(maxSpaces)}
+          error={hasTooManySpaces ? text.validation.tooManySpaces : undefined}
         >
           {(control) => (
             <select
@@ -108,9 +112,9 @@ const BookingForm = ({ ground, window, now, bookingAttempt }: BookingFormProps) 
           <Field
             // The position is the identity here: space 1, space 2 and so on.
             key={index}
-            label={en.vehicleLabel(index + 1)}
-            hint={en.vehicleHint}
-            error={errorText(errors.vehicles?.[index]?.message)}
+            label={text.vehicleLabel(index + 1)}
+            hint={text.vehicleHint}
+            error={errorText(text, errors.vehicles?.[index]?.message)}
           >
             {(control) => (
               <input
@@ -125,12 +129,18 @@ const BookingForm = ({ ground, window, now, bookingAttempt }: BookingFormProps) 
         ))}
       </div>
       {problemText && (
-        <p role="alert" className="rounded-xl border border-red-300 bg-red-50 p-4 text-red-900">
+        <p
+          // BookingAnnouncer already reads out a failed booking.
+          role={bookingError ? undefined : 'alert'}
+          className="rounded-xl border border-red-300 bg-red-50 p-4 text-red-900"
+        >
           {problemText}
         </p>
       )}
-      <Button type="submit" disabled={isPending || !canBook}>
-        {isPending ? en.submitting : en.submit}
+      {/* Not disabled while sending, because that would lose keyboard focus. The lock in
+          useBookingAttempt ignores further taps. */}
+      <Button type="submit" aria-disabled={isPending} disabled={!canBook}>
+        {isPending ? text.submitting : text.submit}
       </Button>
     </form>
   );

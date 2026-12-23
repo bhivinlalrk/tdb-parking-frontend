@@ -3,9 +3,12 @@ export const en = {
   locale: 'en-IN',
   appTitle: 'Pilgrim Parking',
   appSubtitle: 'Book vehicle parking at the base camps',
+  languageLabel: 'Language',
   retry: 'Try again',
 
   groundLabel: 'Parking ground',
+  /** Names from the server, translated where we can. Others are shown as they come. */
+  groundNames: {} as Record<string, string>,
   groundsLoading: 'Loading parking grounds…',
   groundsError: 'We couldn’t load the parking grounds.',
   groundsEmpty: 'No parking grounds are open right now.',
@@ -14,6 +17,11 @@ export const en = {
     `The parking ground in this link isn’t available. Showing ${shown} instead.`,
   dateUnavailable: (shown: string) =>
     `The date in this link isn’t available. Showing today, ${shown}, instead.`,
+
+  share: 'Share',
+  shareLink: 'Share this link',
+  linkCopied: 'Link copied',
+  copyByHand: 'Copy this link',
 
   windowsHeading: (ground: string, date: string) => `${ground}, ${date}`,
   timesNote: 'All times are in Indian Standard Time.',
@@ -62,10 +70,12 @@ export const en = {
   bookingInProgress: (ground: string, date: string, time: string) =>
     `Booking your parking at ${ground}, ${date}, ${time}…`,
   bookingFailedFor: (ground: string, date: string, time: string) =>
-    `Your booking at ${ground}, ${date}, ${time}:`,
+    `Your booking at ${ground}, ${date}, ${time}.`,
   dismiss: 'Dismiss',
 
   confirmationHeading: 'Booking confirmed',
+  bookingAnnouncement: (id: string, ground: string, date: string, time: string) =>
+    `Booking confirmed. Number ${id}. ${ground}, ${date}, ${time}.`,
   earlierBookingNote:
     'Your earlier attempt had already gone through, so we didn’t make a second booking. '
     + 'This is the booking you have.',
@@ -100,3 +110,6 @@ export const en = {
     + 'Please try again.',
   cancelRefusedStarted: 'The booking wasn’t cancelled, because its window has already started.'
 };
+
+/** Every language has the same entries, so a missing translation is a type error. */
+export type Text = typeof en;

@@ -4,7 +4,7 @@ import type { Booking } from '@/api/types';
 import { useCancelBooking } from '@/features/booking/queries';
 import Button from '@/features/shared/Button';
 import ConfirmDialog from '@/features/shared/ConfirmDialog';
-import { en } from '@/i18n/en';
+import { useText } from '@/i18n/language';
 import { formatDate, formatTime } from '@/lib/format';
 import { hasStarted } from '@/lib/ist';
 
@@ -15,12 +15,13 @@ interface BookingCardProps {
 }
 
 const BookingCard = ({ booking, groundName, now }: BookingCardProps) => {
+  const text = useText();
   const cancellation = useCancelBooking(booking.phone);
   const [isConfirming, setIsConfirming] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
-  const date = formatDate(booking.startsAt, en.locale);
-  const time = formatTime(booking.startsAt, en.locale);
+  const date = formatDate(booking.startsAt, text.locale);
+  const time = formatTime(booking.startsAt, text.locale);
   const vehicles = booking.vehicleNumbers.join(', ');
   const isActive = booking.status === 'confirmed';
   const isStarted = hasStarted(booking.startsAt, now);
@@ -34,8 +35,8 @@ const BookingCard = ({ booking, groundName, now }: BookingCardProps) => {
   // If the refetch shows that the cancellation went through after all, there is no error.
   const errorText = isActive && cancellation.error && (
     cancellation.error instanceof ApiError && cancellation.error.code === 'WINDOW_STARTED'
-      ? en.cancelRefusedStarted
-      : en.cancelFailed
+      ? text.cancelRefusedStarted
+      : text.cancelFailed
   );
 
   return (
@@ -49,18 +50,18 @@ const BookingCard = ({ booking, groundName, now }: BookingCardProps) => {
           <h3 ref={headingRef} tabIndex={-1} className="text-xl font-bold">
             {groundName}
           </h3>
-          <p className="text-sm text-stone-600">{`${en.bookingId}: ${booking.id}`}</p>
+          <p className="text-sm text-stone-600">{`${text.bookingId}: ${booking.id}`}</p>
         </div>
         <span
           className={`rounded-full px-3 py-1 text-sm font-semibold ${
             isActive ? 'bg-green-100 text-green-900' : 'bg-stone-200 text-stone-800'
           }`}
         >
-          {en.bookingStatus[booking.status]}
+          {text.bookingStatus[booking.status]}
         </span>
       </div>
       <dl className="grid gap-4 sm:grid-cols-3">
-        {[[en.dateLabel, date], [en.startTimeLabel, time], [en.vehiclesLabel, vehicles]].map(
+        {[[text.dateLabel, date], [text.startTimeLabel, time], [text.vehiclesLabel, vehicles]].map(
           ([term, value]) => (
             <div key={term}>
               <dt className="text-sm text-stone-600">{term}</dt>
@@ -69,28 +70,28 @@ const BookingCard = ({ booking, groundName, now }: BookingCardProps) => {
           )
         )}
       </dl>
-      {cancellation.isPending && <p className="text-sm text-stone-700">{en.cancelSaving}</p>}
+      {cancellation.isPending && <p className="text-sm text-stone-700">{text.cancelSaving}</p>}
       {errorText && (
         <p role="alert" className="rounded-xl border border-red-300 bg-red-50 p-4 text-red-900">
           {errorText}
         </p>
       )}
-      {isActive && isStarted && <p className="text-stone-700">{en.cannotCancelStarted}</p>}
+      {isActive && isStarted && <p className="text-stone-700">{text.cannotCancelStarted}</p>}
       {isActive && !isStarted && (
         <Button
           variant="outline"
-          aria-label={en.cancelBookingFor(booking.id)}
+          aria-label={text.cancelBookingFor(booking.id)}
           onClick={() => setIsConfirming(true)}
         >
-          {en.cancelBooking}
+          {text.cancelBooking}
         </Button>
       )}
       {isConfirming && (
         <ConfirmDialog
-          heading={en.cancelDialogHeading}
-          text={en.cancelDialogText(groundName, date, time, vehicles)}
-          confirmLabel={en.cancelConfirm}
-          keepLabel={en.cancelKeep}
+          heading={text.cancelDialogHeading}
+          text={text.cancelDialogText(groundName, date, time, vehicles)}
+          confirmLabel={text.cancelConfirm}
+          keepLabel={text.cancelKeep}
           onConfirm={handleConfirm}
           onClose={() => setIsConfirming(false)}
         />

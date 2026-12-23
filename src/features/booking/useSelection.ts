@@ -7,6 +7,14 @@ import { useSearchParams } from '@/lib/useSearchParams';
 const GROUND_PARAM = 'ground';
 const DATE_PARAM = 'date';
 
+/** A link to a ground and date, without anything else that is in the current address. */
+export const selectionLink = (groundId: string, date: string): string => {
+  const url = new URL(window.location.pathname, window.location.origin);
+  url.searchParams.set(GROUND_PARAM, groundId);
+  url.searchParams.set(DATE_PARAM, date);
+  return url.href;
+};
+
 /**
  * The ground and date in the URL, checked against what can actually be chosen. A link can
  * be old or mistyped, so a value that isn't available falls back to a default.

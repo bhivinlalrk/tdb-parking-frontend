@@ -12,7 +12,7 @@ const VARIANT_CLASSES = {
 const Button = ({ variant = 'solid', type = 'button', ...props }: ButtonProps) => (
   <button
     type={type}
-    className={`min-h-11 rounded-lg px-5 py-2 font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-800 disabled:cursor-not-allowed disabled:opacity-60 ${VARIANT_CLASSES[variant]}`}
+    className={`min-h-11 rounded-lg px-5 py-2 font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-800 disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 ${VARIANT_CLASSES[variant]}`}
     {...props}
   />
 );
