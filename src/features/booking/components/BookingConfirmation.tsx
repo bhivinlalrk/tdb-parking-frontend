@@ -1,15 +1,16 @@
-import type { Booking } from '@/api/types';
+import type { BookingResult } from '@/features/booking/useBookingAttempt';
 import Button from '@/features/shared/Button';
 import { en } from '@/i18n/en';
 import { formatDate, formatTime } from '@/lib/format';
 
 interface BookingConfirmationProps {
-  booking: Booking;
+  result: BookingResult;
   groundName: string;
   onClose: () => void;
 }
 
-const BookingConfirmation = ({ booking, groundName, onClose }: BookingConfirmationProps) => {
+const BookingConfirmation = ({ result, groundName, onClose }: BookingConfirmationProps) => {
+  const { booking, isFromEarlierAttempt } = result;
   const details = [
     [en.bookingId, booking.id],
     [en.groundLabel, groundName],
@@ -26,6 +27,7 @@ const BookingConfirmation = ({ booking, groundName, onClose }: BookingConfirmati
       <h2 id="confirmation-heading" className="text-lg font-semibold text-green-900">
         {en.confirmationHeading}
       </h2>
+      {isFromEarlierAttempt && <p>{en.earlierBookingNote}</p>}
       <dl className="space-y-1">
         {details.map(([term, value]) => (
           <div key={term} className="flex flex-wrap gap-x-2">

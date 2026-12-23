@@ -51,15 +51,24 @@ export const en = {
   },
 
   bookingErrors: {
-    NETWORK: 'We couldn’t complete your booking. Please try again.',
+    NETWORK: 'We couldn’t confirm your booking. Try again, you won’t be booked twice.',
     INVALID_INPUT: 'Some details weren’t accepted. Check them and try again.',
     NOT_FOUND: 'This window is no longer available. Choose another one.',
     WINDOW_FULL: 'There aren’t enough spaces left in this window.',
     WINDOW_STARTED: 'This window has already started. Choose another one.',
-    VEHICLE_ALREADY_BOOKED: 'One of these vehicles is already booked in this window.'
+    VEHICLE_ALREADY_BOOKED: 'One of these vehicles is already booked in this window.',
+    IDEMPOTENCY_CONFLICT: 'You already have a booking from your earlier attempt.'
   },
+  bookingInProgress: (ground: string, date: string, time: string) =>
+    `Booking your parking at ${ground}, ${date}, ${time}…`,
+  bookingFailedFor: (ground: string, date: string, time: string) =>
+    `Your booking at ${ground}, ${date}, ${time}:`,
+  dismiss: 'Dismiss',
 
   confirmationHeading: 'Booking confirmed',
+  earlierBookingNote:
+    'Your earlier attempt had already gone through, so we didn’t make a second booking. '
+    + 'This is the booking you have.',
   bookingId: 'Booking number',
   startTimeLabel: 'Start time',
   vehiclesLabel: 'Vehicles',

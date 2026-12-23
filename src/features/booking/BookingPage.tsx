@@ -1,8 +1,7 @@
-import { useState } from 'react';
-import type { Booking } from '@/api/types';
 import BookingConfirmation from '@/features/booking/components/BookingConfirmation';
 import WindowSection from '@/features/booking/components/WindowSection';
 import { useGrounds } from '@/features/booking/queries';
+import { useBookingAttempt } from '@/features/booking/useBookingAttempt';
 import { useSelection } from '@/features/booking/useSelection';
 import ChoiceGroup from '@/features/shared/ChoiceGroup';
 import ErrorMessage from '@/features/shared/ErrorMessage';
@@ -17,8 +16,8 @@ const BookingPage = () => {
   const {
     ground, date, dates, isGroundUnavailable, isDateUnavailable, select
   } = useSelection(grounds ?? [], now);
-  // Kept here, so the confirmation stays when the ground or date changes.
-  const [lastBooking, setLastBooking] = useState<Booking>();
+  const bookingAttempt = useBookingAttempt();
+  const { result, clearResult } = bookingAttempt;
 
   if (isPending) return <Loading label={en.groundsLoading} />;
   if (!grounds) {
@@ -53,14 +52,13 @@ const BookingPage = () => {
         ground={ground}
         date={date}
         now={now}
-        onSelect={() => setLastBooking(undefined)}
-        onBooked={setLastBooking}
+        bookingAttempt={bookingAttempt}
       />
-      {lastBooking && (
+      {result && (
         <BookingConfirmation
-          booking={lastBooking}
-          groundName={grounds.find(({ id }) => id === lastBooking.groundId)?.name ?? ''}
-          onClose={() => setLastBooking(undefined)}
+          result={result}
+          groundName={grounds.find(({ id }) => id === result.booking.groundId)?.name ?? ''}
+          onClose={clearResult}
         />
       )}
     </div>
