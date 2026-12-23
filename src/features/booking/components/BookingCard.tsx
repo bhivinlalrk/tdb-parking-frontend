@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { ApiError } from '@/api/errors';
 import type { Booking } from '@/api/types';
+import { describeVehicles } from '@/features/booking/describeVehicles';
 import { useCancelBooking } from '@/features/booking/queries';
 import Button from '@/features/shared/Button';
 import ConfirmDialog from '@/features/shared/ConfirmDialog';
@@ -22,7 +23,7 @@ const BookingCard = ({ booking, groundName, now }: BookingCardProps) => {
 
   const date = formatDate(booking.startsAt, text.locale);
   const time = formatTime(booking.startsAt, text.locale);
-  const vehicles = booking.vehicleNumbers.join(', ');
+  const vehicles = describeVehicles(text, booking.vehicles);
   const isActive = booking.status === 'confirmed';
   const isStarted = hasStarted(booking.startsAt, now);
 

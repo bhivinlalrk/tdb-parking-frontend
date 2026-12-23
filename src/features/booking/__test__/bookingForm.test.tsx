@@ -3,9 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { ApiError } from '@/api/errors';
 import type { ParkingApi } from '@/api/types';
 import {
-  fillForm, openForm, submit, vehicleInput, windowRow
+  fillForm, openForm, submit, vehicleInput, vehicleType, windowRow
 } from '@/features/booking/__test__/formHelpers';
 import { en } from '@/i18n/en';
+import { cars } from '@/test/cars';
 import { createTestApi, NOW, renderApp } from '@/test/renderApp';
 
 const setup = (overrides: Partial<ParkingApi> = {}) => {
@@ -36,7 +37,7 @@ describe('booking form', () => {
     const confirmation = await screen.findByRole('region', { name: en.confirmationHeading });
     expect(confirmation).toHaveTextContent('Nilakkal');
     expect(confirmation).toHaveTextContent('Thu, 24 Dec');
-    expect(confirmation).toHaveTextContent('KL01AB0001, KL01AB0002, KL01AB0003');
+    expect(confirmation).toHaveTextContent('KL01AB0001 (Car), KL01AB0002 (Car), KL01AB0003 (Car)');
     await waitFor(() => expect(windowRow('12:00 am')).toHaveTextContent('7 of 40 spaces left'));
   });
 
@@ -58,7 +59,26 @@ describe('booking form', () => {
     expect(vehicleInput(2)).toHaveValue('KL01AB0002');
     await submit(user);
     await screen.findByText(en.confirmationHeading);
-    expect(createBooking.mock.calls[0]?.[0].vehicleNumbers).toEqual(['KL01AB0001', 'KL01AB0002']);
+    expect(createBooking.mock.calls[0]?.[0].vehicles).toEqual(cars('KL01AB0001', 'KL01AB0002'));
+  });
+
+  it('books each vehicle with its own type, one space each', async () => {
+    const { user } = setup();
+    await openForm(user, '12:00 pm');
+    expect(vehicleType(1, 'Car')).toBeChecked();
+    await fillForm(user, ['KL01AB0001', 'KL01AB0002']);
+    await user.click(vehicleType(1, 'Bus'));
+    await user.click(vehicleType(2, 'Bike'));
+    expect(vehicleType(1, 'Bus')).toBeChecked();
+
+    // A type is kept, like a number, when the space is taken away and added again.
+    await user.selectOptions(screen.getByLabelText(en.spacesLabel), '1');
+    await user.selectOptions(screen.getByLabelText(en.spacesLabel), '2');
+    expect(vehicleType(2, 'Bike')).toBeChecked();
+
+    await submit(user);
+    expect(await screen.findByText('KL01AB0001 (Bus), KL01AB0002 (Bike)')).toBeInTheDocument();
+    await waitFor(() => expect(windowRow('12:00 pm')).toHaveTextContent('23 of 40 spaces left'));
   });
 
   it('cannot select a window that is full or has started', async () => {
@@ -112,7 +132,7 @@ describe('booking form', () => {
       windowId,
       name: 'Biju',
       phone: '9876500000',
-      vehicleNumbers: ['KL02CD0001'],
+      vehicles: cars('KL02CD0001'),
       idempotencyKey: 'biju'
     });
 

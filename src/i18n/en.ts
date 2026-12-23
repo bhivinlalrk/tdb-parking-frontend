@@ -42,6 +42,8 @@ export const en = {
   phoneHint: '10 digits, for example 98765 43210',
   spacesLabel: 'Number of spaces',
   spacesHint: (max: number) => `Up to ${max} per booking in this window, one vehicle per space`,
+  vehicleTypeLabel: (position: number) => `Vehicle ${position} type`,
+  vehicleTypes: { bike: 'Bike', car: 'Car', bus: 'Bus' },
   vehicleLabel: (position: number) => `Vehicle ${position} registration number`,
   vehicleHint: 'For example KL 01 AB 1234',
   submit: 'Book',

@@ -1,15 +1,19 @@
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
-import { MAX_SPACES_PER_BOOKING } from '@/api/constants';
-import type { Ground, ParkingWindow } from '@/api/types';
+import { MAX_SPACES_PER_BOOKING, VEHICLE_TYPES } from '@/api/constants';
+import type { Ground, ParkingWindow, VehicleType } from '@/api/types';
+import VehicleIcon from '@/features/booking/components/VehicleIcon';
 import { bookingSchema, type BookingValues, errorText } from '@/features/booking/formSchema';
 import type { BookingAttemptState } from '@/features/booking/useBookingAttempt';
 import { useBookingRules } from '@/features/booking/useBookingRules';
 import Button from '@/features/shared/Button';
+import ChoiceGroup from '@/features/shared/ChoiceGroup';
 import Field from '@/features/shared/Field';
 import { useText } from '@/i18n/language';
 import { formatTime } from '@/lib/format';
+
+const DEFAULT_VEHICLE_TYPE: VehicleType = 'car';
 
 interface BookingFormProps {
   ground: Ground;
@@ -22,14 +26,16 @@ interface BookingFormProps {
 const BookingForm = ({ ground, window, now, bookingAttempt }: BookingFormProps) => {
   const text = useText();
   // Nothing is marked wrong until the first attempt. After that, errors clear as they are fixed.
-  const { register, handleSubmit, setFocus, watch, formState: { errors } } = useForm({
+  const { register, handleSubmit, setFocus, setValue, watch, formState: { errors } } = useForm({
     resolver: yupResolver(bookingSchema),
     defaultValues: {
       name: '',
       phone: '',
       spaces: 1,
       // Always full length, so choosing fewer spaces and then more again loses nothing.
-      vehicles: Array<string>(MAX_SPACES_PER_BOOKING).fill('')
+      vehicles: Array.from({ length: MAX_SPACES_PER_BOOKING }, () => ({
+        number: '', type: DEFAULT_VEHICLE_TYPE
+      }))
     }
   });
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -46,7 +52,7 @@ const BookingForm = ({ ground, window, now, bookingAttempt }: BookingFormProps) 
   const onSubmit = ({ name, phone, vehicles }: BookingValues) => {
     if (hasTooManySpaces) setFocus('spaces');
     if (!canBook || hasTooManySpaces) return;
-    bookingAttempt.book({ ground, window, details: { name, phone, vehicleNumbers: vehicles } });
+    bookingAttempt.book({ ground, window, details: { name, phone, vehicles } });
   };
 
   return (
@@ -91,23 +97,36 @@ const BookingForm = ({ ground, window, now, bookingAttempt }: BookingFormProps) 
           )}
         </Field>
         {Array.from({ length: spaces }, (_, index) => (
-          <Field
-            // The position is the identity here: space 1, space 2 and so on.
+          // The position is the identity here: space 1, space 2 and so on.
+          <div
             key={index}
-            label={text.vehicleLabel(index + 1)}
-            hint={text.vehicleHint}
-            error={errorText(text, errors.vehicles?.[index]?.message)}
+            className="space-y-4 rounded-xl border border-stone-300 bg-stone-50 p-4 sm:col-span-2"
           >
-            {(control) => (
-              <input
-                {...control}
-                autoComplete="off"
-                autoCapitalize="characters"
-                // Changing one vehicle can fix or cause a repeat in another, so check them all.
-                {...register(`vehicles.${index}`, { deps: ['vehicles'] })}
-              />
-            )}
-          </Field>
+            <ChoiceGroup
+              label={text.vehicleTypeLabel(index + 1)}
+              choices={VEHICLE_TYPES.map((type) => ({
+                value: type, label: text.vehicleTypes[type], icon: <VehicleIcon type={type} />
+              }))}
+              value={watch(`vehicles.${index}.type`)}
+              onChange={(type) => setValue(`vehicles.${index}.type`, type)}
+              columns="grid-cols-3"
+            />
+            <Field
+              label={text.vehicleLabel(index + 1)}
+              hint={text.vehicleHint}
+              error={errorText(text, errors.vehicles?.[index]?.number?.message)}
+            >
+              {(control) => (
+                <input
+                  {...control}
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  // Changing one vehicle can fix or cause a repeat in another, so check them all.
+                  {...register(`vehicles.${index}.number`, { deps: ['vehicles'] })}
+                />
+              )}
+            </Field>
+          </div>
         ))}
       </div>
       {problemText && (

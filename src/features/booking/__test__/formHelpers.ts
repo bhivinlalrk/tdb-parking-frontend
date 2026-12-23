@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { en } from '@/i18n/en';
 
@@ -14,6 +14,10 @@ export const openForm = async (user: UserEvent, time: string) => {
 
 export const vehicleInput = (position: number) =>
   screen.getByRole('textbox', { name: en.vehicleLabel(position) });
+
+export const vehicleType = (position: number, name: string) =>
+  within(screen.getByRole('group', { name: en.vehicleTypeLabel(position) }))
+    .getByRole('radio', { name });
 
 export const fillForm = async (user: UserEvent, vehicles: string[]) => {
   await user.type(screen.getByLabelText(en.nameLabel), 'Anu');

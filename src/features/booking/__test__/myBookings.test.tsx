@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { ApiError } from '@/api/errors';
 import type { Booking, ParkingApi } from '@/api/types';
 import { en } from '@/i18n/en';
+import { cars } from '@/test/cars';
 import { createTestApi, NOW, renderApp } from '@/test/renderApp';
 
 const PHONE = '9876543210';
@@ -10,7 +11,7 @@ const NOON = 'nilakkal_2026-12-23_12:00';
 const EVENING = 'nilakkal_2026-12-23_20:00';
 
 const book = (api: ParkingApi, windowId: string, vehicle: string) => api.createBooking({
-  windowId, name: 'Anu', phone: PHONE, vehicleNumbers: [vehicle], idempotencyKey: vehicle
+  windowId, name: 'Anu', phone: PHONE, vehicles: cars(vehicle), idempotencyKey: vehicle
 });
 
 /** An answer that the test gives when it is ready. */
@@ -63,7 +64,7 @@ describe('my bookings', () => {
     expect(await booking.findByRole('heading', { name: 'Nilakkal' })).toBeInTheDocument();
     expect(booking.getByText('Wed, 23 Dec')).toBeInTheDocument();
     expect(booking.getByText('12:00 pm')).toBeInTheDocument();
-    expect(booking.getByText('KL01AB1234')).toBeInTheDocument();
+    expect(booking.getByText('KL01AB1234 (Car)')).toBeInTheDocument();
     expect(booking.getByText(en.bookingStatus.confirmed)).toBeInTheDocument();
     expect(window.location.search).not.toContain('98765');
   });

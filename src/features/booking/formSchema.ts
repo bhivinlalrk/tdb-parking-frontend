@@ -1,13 +1,14 @@
 import * as yup from 'yup';
-import { MAX_NAME_LENGTH, MAX_SPACES_PER_BOOKING } from '@/api/constants';
+import { MAX_NAME_LENGTH, MAX_SPACES_PER_BOOKING, VEHICLE_TYPES } from '@/api/constants';
+import type { Vehicle } from '@/api/types';
 import type { Text } from '@/i18n/en';
 import { normalisePhone } from '@/lib/phone';
 import { normaliseVehicleNumber } from '@/lib/vehicle';
 
 type ValidationCode = keyof Text['validation'];
 
-const checkVehicles = (vehicles: string[]) => {
-  const normalised = vehicles.map(normaliseVehicleNumber);
+const checkVehicles = (vehicles: Vehicle[]) => {
+  const normalised = vehicles.map(({ number }) => normaliseVehicleNumber(number));
   return normalised.map((vehicle, index): ValidationCode | undefined => {
     if (vehicle === null) return 'vehicleInvalid';
     return normalised.indexOf(vehicle) < index ? 'vehicleRepeated' : undefined;
@@ -25,13 +26,16 @@ export const bookingSchema = yup.object({
   phone: yup.string().defined()
     .test('phone', 'phoneInvalid' satisfies ValidationCode, (phone) => normalisePhone(phone) !== null),
   spaces: yup.number().integer().min(1).max(MAX_SPACES_PER_BOOKING).required(),
-  vehicles: yup.array(yup.string().defined()).defined()
+  vehicles: yup.array(yup.object({
+    number: yup.string().defined(),
+    type: yup.string().oneOf(VEHICLE_TYPES).defined()
+  })).defined()
     // The form keeps values for spaces that are no longer chosen. Leave those out.
     .when('spaces', ([spaces]: number[], schema) =>
-      schema.transform((vehicles: string[]) => vehicles.slice(0, spaces)))
+      schema.transform((vehicles: Vehicle[]) => vehicles.slice(0, spaces)))
     .test('vehicles', (vehicles, context) => {
       const errors = checkVehicles(vehicles).flatMap((code, index) =>
-        code ? [context.createError({ path: `${context.path}[${index}]`, message: code })] : []);
+        code ? [context.createError({ path: `${context.path}[${index}].number`, message: code })] : []);
       return errors.length === 0 || new yup.ValidationError(errors);
     })
 });

@@ -119,7 +119,7 @@ describe('safe submit', () => {
     await user.click(await screen.findByRole('button', { name: en.bookAnother }));
     await fillForm(user, ['KL01AB0002']);
     await submit(user);
-    await screen.findByText('KL01AB0002');
+    await screen.findByText('KL01AB0002 (Car)');
     await expect(api.getBookings(PHONE)).resolves.toHaveLength(2);
     expect(new Set(sentKeys(app)).size).toBe(2);
   });

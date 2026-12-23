@@ -1,3 +1,5 @@
+import type { VEHICLE_TYPES } from '@/api/constants';
+
 export interface Ground {
   id: string;
   name: string;
@@ -12,12 +14,21 @@ export interface ParkingWindow {
   remaining: number;
 }
 
+export type VehicleType = (typeof VEHICLE_TYPES)[number];
+
+export interface Vehicle {
+  /** The registration number. */
+  number: string;
+  /** For information. Every type takes one space. */
+  type: VehicleType;
+}
+
 export interface BookingRequest {
   windowId: string;
   name: string;
   phone: string;
   /** One per space, so the length is also the number of spaces booked. */
-  vehicleNumbers: string[];
+  vehicles: Vehicle[];
   /**
    * Identifies one attempt to book. Sending it again returns the booking already made,
    * so a retry is safe even when the first response was lost.
@@ -34,7 +45,7 @@ export interface Booking {
   startsAt: string;
   name: string;
   phone: string;
-  vehicleNumbers: string[];
+  vehicles: Vehicle[];
   status: BookingStatus;
 }
 

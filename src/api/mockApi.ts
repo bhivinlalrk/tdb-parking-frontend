@@ -1,7 +1,7 @@
-import { MAX_NAME_LENGTH, MAX_SPACES_PER_BOOKING } from '@/api/constants';
+import { MAX_NAME_LENGTH, MAX_SPACES_PER_BOOKING, VEHICLE_TYPES } from '@/api/constants';
 import { ApiError } from '@/api/errors';
 import { seedGrounds, seedWindows } from '@/api/seed';
-import type { Booking, BookingRequest, ParkingApi, ParkingWindow } from '@/api/types';
+import type { Booking, BookingRequest, ParkingApi, ParkingWindow, Vehicle } from '@/api/types';
 import { hasStarted, istTimestamp } from '@/lib/ist';
 import { normalisePhone } from '@/lib/phone';
 import { normaliseVehicleNumber } from '@/lib/vehicle';
@@ -38,19 +38,20 @@ const wait = (ms: number) => new Promise<void>((resolve) => { setTimeout(resolve
 const parseRequest = (request: BookingRequest) => {
   const name = request.name.trim();
   const phone = normalisePhone(request.phone);
-  const vehicleNumbers = request.vehicleNumbers
-    .map(normaliseVehicleNumber)
-    .filter((vehicle) => vehicle !== null);
+  const vehicles = request.vehicles.flatMap(({ number: input, type }): Vehicle[] => {
+    const number = normaliseVehicleNumber(input);
+    return number !== null && VEHICLE_TYPES.includes(type) ? [{ number, type }] : [];
+  });
 
   const isValid = name !== ''
     && name.length <= MAX_NAME_LENGTH
-    && vehicleNumbers.length === request.vehicleNumbers.length
-    && vehicleNumbers.length >= 1
-    && vehicleNumbers.length <= MAX_SPACES_PER_BOOKING
-    && new Set(vehicleNumbers).size === vehicleNumbers.length;
+    && vehicles.length === request.vehicles.length
+    && vehicles.length >= 1
+    && vehicles.length <= MAX_SPACES_PER_BOOKING
+    && new Set(vehicles.map(({ number }) => number)).size === vehicles.length;
 
   if (!isValid || phone === null) throw new ApiError('INVALID_INPUT');
-  return { name, phone, vehicleNumbers };
+  return { name, phone, vehicles };
 };
 
 const isSameBooking = (
@@ -59,7 +60,7 @@ const isSameBooking = (
   booking.windowId === windowId
   && booking.name === details.name
   && booking.phone === details.phone
-  && booking.vehicleNumbers.join() === details.vehicleNumbers.join();
+  && JSON.stringify(booking.vehicles) === JSON.stringify(details.vehicles);
 
 /** An in-memory server. Its data lasts until the page is refreshed. */
 export const createMockApi = (overrides: Partial<MockApiConfig> = {}): ParkingApi => {
@@ -126,11 +127,11 @@ export const createMockApi = (overrides: Partial<MockApiConfig> = {}): ParkingAp
 
       const alreadyBooked = bookings
         .filter((booking) => booking.windowId === window.id && booking.status === 'confirmed')
-        .flatMap((booking) => booking.vehicleNumbers);
-      if (details.vehicleNumbers.some((vehicle) => alreadyBooked.includes(vehicle))) {
+        .flatMap((booking) => booking.vehicles.map(({ number }) => number));
+      if (details.vehicles.some(({ number }) => alreadyBooked.includes(number))) {
         throw new ApiError('VEHICLE_ALREADY_BOOKED');
       }
-      if (details.vehicleNumbers.length > window.remaining) throw new ApiError('WINDOW_FULL');
+      if (details.vehicles.length > window.remaining) throw new ApiError('WINDOW_FULL');
 
       const booking: Booking = {
         id: `TDB-${String(bookings.length + 1).padStart(4, '0')}`,
@@ -140,7 +141,7 @@ export const createMockApi = (overrides: Partial<MockApiConfig> = {}): ParkingAp
         ...details,
         status: 'confirmed'
       };
-      window.remaining -= details.vehicleNumbers.length;
+      window.remaining -= details.vehicles.length;
       bookings.push(booking);
       bookingsByKey.set(request.idempotencyKey, booking);
       return booking;
@@ -162,7 +163,7 @@ export const createMockApi = (overrides: Partial<MockApiConfig> = {}): ParkingAp
       booking.status = 'cancelled';
       // A late retry must not be told that this booking is still confirmed.
       bookingsByKey.forEach((made, key) => { if (made === booking) bookingsByKey.delete(key); });
-      findWindow(booking.windowId).remaining += booking.vehicleNumbers.length;
+      findWindow(booking.windowId).remaining += booking.vehicles.length;
       return booking;
     }, true)
   };

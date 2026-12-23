@@ -43,6 +43,8 @@ export const ml: Text = {
   phoneHint: '10 അക്കം, ഉദാഹരണം: 98765 43210',
   spacesLabel: 'സ്ഥലങ്ങളുടെ എണ്ണം',
   spacesHint: (max) => `ഈ സമയത്ത് ഒരു ബുക്കിംഗിൽ പരമാവധി ${max}. ഓരോ സ്ഥലത്തിനും ഒരു വാഹനം`,
+  vehicleTypeLabel: (position) => `വാഹനം ${position} – തരം`,
+  vehicleTypes: { bike: 'ബൈക്ക്', car: 'കാർ', bus: 'ബസ്' },
   vehicleLabel: (position) => `വാഹനം ${position} – രജിസ്ട്രേഷൻ നമ്പർ`,
   vehicleHint: 'ഉദാഹരണം: KL 01 AB 1234',
   submit: 'ബുക്ക് ചെയ്യുക',

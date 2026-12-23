@@ -47,6 +47,10 @@ describe('keyboard and screen reader', () => {
     await user.tab();
     expect(screen.getByLabelText(en.spacesLabel)).toHaveFocus();
     await user.tab();
+    expect(screen.getByRole('radio', { name: 'Car' })).toHaveFocus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('radio', { name: 'Bus' })).toBeChecked();
+    await user.tab();
     await user.keyboard('KL01AB1234');
     await user.tab();
     expect(screen.getByRole('button', { name: en.submit })).toHaveFocus();

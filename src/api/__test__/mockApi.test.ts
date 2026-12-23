@@ -1,6 +1,7 @@
 import { createMockApi, type MockApiConfig } from '@/api/mockApi';
-import type { BookingRequest } from '@/api/types';
+import type { BookingRequest, VehicleType } from '@/api/types';
 import { addDays, hasStarted } from '@/lib/ist';
+import { cars } from '@/test/cars';
 
 const TODAY = '2026-12-23';
 const NOW = Date.parse(`${TODAY}T10:00:00+05:30`);
@@ -24,12 +25,12 @@ const request = (overrides: Partial<BookingRequest> = {}): BookingRequest => ({
   windowId: OPEN_WINDOW,
   name: 'Anu',
   phone: '9876543210',
-  vehicleNumbers: ['KL01AB1234'],
+  vehicles: cars('KL01AB1234'),
   idempotencyKey: newKey(),
   ...overrides
 });
 
-const THREE_VEHICLES = ['KL01AB0001', 'KL01AB0002', 'KL01AB0003'];
+const THREE_VEHICLES = cars('KL01AB0001', 'KL01AB0002', 'KL01AB0003');
 
 const remainingIn = async (api: ReturnType<typeof setup>, windowId: string) => {
   const [groundId = '', date = ''] = windowId.split('_');
@@ -61,7 +62,7 @@ describe('createBooking', () => {
   it('leaves 7 spaces after booking 3 of 10', async () => {
     const api = setup();
     expect(await remainingIn(api, TEN_LEFT_WINDOW)).toBe(10);
-    await api.createBooking(request({ windowId: TEN_LEFT_WINDOW, vehicleNumbers: THREE_VEHICLES }));
+    await api.createBooking(request({ windowId: TEN_LEFT_WINDOW, vehicles: THREE_VEHICLES }));
     expect(await remainingIn(api, TEN_LEFT_WINDOW)).toBe(7);
   });
 
@@ -69,10 +70,10 @@ describe('createBooking', () => {
     const api = setup();
     const results = await Promise.allSettled([
       api.createBooking(request({
-        windowId: NEARLY_FULL_WINDOW, vehicleNumbers: ['KL01AB0001', 'KL01AB0002']
+        windowId: NEARLY_FULL_WINDOW, vehicles: cars('KL01AB0001', 'KL01AB0002')
       })),
       api.createBooking(request({
-        windowId: NEARLY_FULL_WINDOW, vehicleNumbers: ['KL01AB0003', 'KL01AB0004']
+        windowId: NEARLY_FULL_WINDOW, vehicles: cars('KL01AB0003', 'KL01AB0004')
       }))
     ]);
     expect(results.map(({ status }) => status)).toEqual(['fulfilled', 'rejected']);
@@ -85,12 +86,17 @@ describe('createBooking', () => {
     ['an unknown window', { windowId: 'nowhere' }, 'NOT_FOUND'],
     ['a blank name', { name: '  ' }, 'INVALID_INPUT'],
     ['a bad phone number', { phone: '12345' }, 'INVALID_INPUT'],
-    ['no vehicles', { vehicleNumbers: [] }, 'INVALID_INPUT'],
-    ['a bad vehicle number', { vehicleNumbers: ['KL01AB1234', '??'] }, 'INVALID_INPUT'],
-    ['a repeated vehicle', { vehicleNumbers: ['KL01AB1234', 'kl 01 ab 1234'] }, 'INVALID_INPUT'],
+    ['no vehicles', { vehicles: cars() }, 'INVALID_INPUT'],
+    ['a bad vehicle number', { vehicles: cars('KL01AB1234', '??') }, 'INVALID_INPUT'],
+    [
+      'an unknown vehicle type',
+      { vehicles: [{ number: 'KL01AB1234', type: 'boat' as VehicleType }] },
+      'INVALID_INPUT'
+    ],
+    ['a repeated vehicle', { vehicles: cars('KL01AB1234', 'kl 01 ab 1234') }, 'INVALID_INPUT'],
     [
       'more than 5 vehicles',
-      { vehicleNumbers: [1, 2, 3, 4, 5, 6].map((n) => `KL01AB000${n}`) },
+      { vehicles: cars(...[1, 2, 3, 4, 5, 6].map((n) => `KL01AB000${n}`)) },
       'INVALID_INPUT'
     ]
   ])('rejects %s', async (_, overrides, code) => {
@@ -100,7 +106,7 @@ describe('createBooking', () => {
   it('rejects a vehicle that is already booked in the same window', async () => {
     const api = setup();
     await api.createBooking(request());
-    await expect(api.createBooking(request({ vehicleNumbers: ['kl-01-ab-1234'] })))
+    await expect(api.createBooking(request({ vehicles: cars('kl-01-ab-1234') })))
       .rejects.toMatchObject({ code: 'VEHICLE_ALREADY_BOOKED' });
   });
 });
@@ -108,7 +114,7 @@ describe('createBooking', () => {
 describe('idempotency key', () => {
   it('returns the original booking for a repeated request', async () => {
     const api = setup();
-    const repeated = request({ vehicleNumbers: THREE_VEHICLES });
+    const repeated = request({ vehicles: THREE_VEHICLES });
     const [first, second] = await Promise.all([
       api.createBooking(repeated), api.createBooking(repeated)
     ]);
@@ -120,7 +126,7 @@ describe('idempotency key', () => {
     const api = setup();
     const original = request();
     const booking = await api.createBooking(original);
-    await expect(api.createBooking({ ...original, vehicleNumbers: ['KL01AB9999'] }))
+    await expect(api.createBooking({ ...original, vehicles: cars('KL01AB9999') }))
       .rejects.toMatchObject({ code: 'IDEMPOTENCY_CONFLICT', booking });
     expect(await remainingIn(api, OPEN_WINDOW)).toBe(24);
   });
@@ -137,7 +143,7 @@ describe('getBookings', () => {
 describe('cancelBooking', () => {
   it('releases the spaces only once when cancelled twice', async () => {
     const api = setup();
-    const { id } = await api.createBooking(request({ vehicleNumbers: THREE_VEHICLES }));
+    const { id } = await api.createBooking(request({ vehicles: THREE_VEHICLES }));
     expect(await remainingIn(api, OPEN_WINDOW)).toBe(22);
     await api.cancelBooking(id);
     await expect(api.cancelBooking(id)).resolves.toMatchObject({ status: 'cancelled' });
