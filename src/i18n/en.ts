@@ -84,6 +84,10 @@ export const en = {
   vehiclesLabel: 'Vehicles',
   bookAnother: 'Book another',
 
+  crashHeading: 'Something went wrong',
+  crashAdvice: 'If you were making a booking, check My bookings before you book again.',
+  startAgain: 'Start again',
+
   navLabel: 'Main',
   navBook: 'Book parking',
   navMyBookings: 'My bookings',
