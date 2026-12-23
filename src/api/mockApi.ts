@@ -27,7 +27,8 @@ const defaultConfig: MockApiConfig = {
   delayMs: () => MIN_DELAY_MS + Math.random() * (MAX_DELAY_MS - MIN_DELAY_MS),
   failureRate: () => 0.2,
   lostResponseShare: () => 0,
-  now: Date.now,
+  // Looked up on each call, so that a test's fake clock also applies to the server.
+  now: () => Date.now(),
   random: Math.random
 };
 
