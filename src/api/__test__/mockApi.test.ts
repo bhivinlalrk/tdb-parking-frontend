@@ -144,6 +144,14 @@ describe('cancelBooking', () => {
     expect(await remainingIn(api, OPEN_WINDOW)).toBe(25);
   });
 
+  it('lets a late retry of a cancelled booking make a new one', async () => {
+    const api = setup();
+    const repeated = request();
+    const { id } = await api.createBooking(repeated);
+    await api.cancelBooking(id);
+    await expect(api.createBooking(repeated)).resolves.toMatchObject({ status: 'confirmed' });
+  });
+
   it('refuses once the window has started', async () => {
     let now = NOW;
     const api = setup({ now: () => now });

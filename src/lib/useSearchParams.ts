@@ -17,10 +17,13 @@ export const useSearchParams = () => {
   const search = useSyncExternalStore(subscribe, getSearch);
   const params = useMemo(() => new URLSearchParams(search), [search]);
 
-  /** Changes only the given parameters. "push" lets the back button undo the change. */
-  const setParams = useCallback((changes: Record<string, string>, mode: HistoryMode) => {
+  /** Changes only the given parameters. null removes one. "push" lets the back button undo the change. */
+  const setParams = useCallback((changes: Record<string, string | null>, mode: HistoryMode) => {
     const url = new URL(window.location.href);
-    Object.entries(changes).forEach(([key, value]) => url.searchParams.set(key, value));
+    Object.entries(changes).forEach(([key, value]) => {
+      if (value === null) url.searchParams.delete(key);
+      else url.searchParams.set(key, value);
+    });
     if (mode === 'push') window.history.pushState(null, '', url);
     else window.history.replaceState(null, '', url);
     // The browser announces back and forward itself, but not changes made by the page.
