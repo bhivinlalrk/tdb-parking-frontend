@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { useApi } from '@/api/ApiContext';
 import { ApiError, type ApiErrorCode } from '@/api/errors';
 import type { Booking, BookingRequest, Ground, ParkingWindow } from '@/api/types';
+import { createId } from '@/lib/createId';
 
 /** What is being booked, kept with the request so that a late result can name it. */
 export interface BookingAttempt {
@@ -44,7 +45,7 @@ export const useBookingAttempt = () => {
 
   const mutation = useMutation({
     mutationFn: ({ window, details }: BookingAttempt) => {
-      idempotencyKey.current ??= crypto.randomUUID();
+      idempotencyKey.current ??= createId();
       return api.createBooking({
         ...details, windowId: window.id, idempotencyKey: idempotencyKey.current
       });
