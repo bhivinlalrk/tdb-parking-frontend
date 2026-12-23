@@ -1,10 +1,10 @@
 import * as yup from 'yup';
 import { MAX_NAME_LENGTH, MAX_SPACES_PER_BOOKING } from '@/api/constants';
-import { en } from '@/i18n/en';
+import type { Text } from '@/i18n/en';
 import { normalisePhone } from '@/lib/phone';
 import { normaliseVehicleNumber } from '@/lib/vehicle';
 
-type ValidationCode = keyof typeof en.validation;
+type ValidationCode = keyof Text['validation'];
 
 const checkVehicles = (vehicles: string[]) => {
   const normalised = vehicles.map(normaliseVehicleNumber);
@@ -41,8 +41,6 @@ export const phoneSchema = bookingSchema.pick(['phone']);
 
 export type BookingValues = yup.InferType<typeof bookingSchema>;
 
-const isValidationCode = (message: string): message is ValidationCode => message in en.validation;
-
 /** The text to show for an error message from the schema. */
-export const errorText = (message: string | undefined): string | undefined =>
-  message !== undefined && isValidationCode(message) ? en.validation[message] : undefined;
+export const errorText = (text: Text, message: string | undefined): string | undefined =>
+  Object.entries(text.validation).find(([code]) => code === message)?.[1];
