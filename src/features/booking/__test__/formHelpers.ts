@@ -2,6 +2,9 @@ import { screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { en } from '@/i18n/en';
 
+/** Any 6 digits are accepted. */
+export const OTP = '123456';
+
 export const windowRow = (time: string) => {
   const row = screen.getAllByRole('listitem').find(({ textContent }) => textContent?.startsWith(time));
   if (!row) throw new Error(`No window at ${time}`);
@@ -29,3 +32,16 @@ export const fillForm = async (user: UserEvent, vehicles: string[]) => {
 };
 
 export const submit = (user: UserEvent) => user.click(screen.getByRole('button', { name: en.submit }));
+
+export const enterCode = async (user: UserEvent, code: string) => {
+  const input = await screen.findByLabelText(en.otpLabel);
+  await user.clear(input);
+  await user.type(input, code);
+  await user.click(screen.getByRole('button', { name: en.otpVerify }));
+};
+
+/** Presses Book with a phone number that still has to be verified, and verifies it. */
+export const submitAndVerify = async (user: UserEvent) => {
+  await submit(user);
+  await enterCode(user, OTP);
+};

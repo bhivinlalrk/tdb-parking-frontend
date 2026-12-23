@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef } from 'react';
 import Button from '@/features/shared/Button';
+import Dialog from '@/features/shared/Dialog';
 
 interface ConfirmDialogProps {
   heading: string;
@@ -11,43 +11,18 @@ interface ConfirmDialogProps {
   onClose: () => void;
 }
 
-/**
- * Asks before something that can't be undone. The browser's own modal dialog keeps focus
- * inside, closes on Escape, and gives focus back to the button that opened it.
- */
+/** Asks before something that can't be undone. */
 const ConfirmDialog = ({
   heading, text, confirmLabel, keepLabel, onConfirm, onClose
-}: ConfirmDialogProps) => {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const id = useId();
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (dialog && !dialog.open) dialog.showModal();
-  }, []);
-
-  const handleConfirm = () => {
-    // Closed first, so that onConfirm can move focus after the browser has returned it.
-    dialogRef.current?.close();
-    onConfirm();
-  };
-
-  return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby={`${id}-heading`}
-      aria-describedby={`${id}-text`}
-      onClose={onClose}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-white p-6 text-stone-900 shadow-xl backdrop:bg-stone-950/60"
-    >
-      <h2 id={`${id}-heading`} className="text-xl font-bold">{heading}</h2>
-      <p id={`${id}-text`} className="mt-3 text-stone-700">{text}</p>
+}: ConfirmDialogProps) => (
+  <Dialog heading={heading} text={text} onClose={onClose}>
+    {(close) => (
       <div className="mt-6 flex flex-wrap justify-end gap-3">
-        <Button variant="outline" onClick={() => dialogRef.current?.close()}>{keepLabel}</Button>
-        <Button onClick={handleConfirm}>{confirmLabel}</Button>
+        <Button variant="outline" onClick={close}>{keepLabel}</Button>
+        <Button onClick={() => { close(); onConfirm(); }}>{confirmLabel}</Button>
       </div>
-    </dialog>
-  );
-};
+    )}
+  </Dialog>
+);
 
 export default ConfirmDialog;

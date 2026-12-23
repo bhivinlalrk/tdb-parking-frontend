@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { ApiError } from '@/api/errors';
 import type { ParkingApi } from '@/api/types';
 import {
-  fillForm, openForm, submit, vehicleInput, vehicleType, windowRow
+  enterCode, fillForm, OTP, openForm, submit, submitAndVerify, vehicleInput, vehicleType, windowRow
 } from '@/features/booking/__test__/formHelpers';
 import { en } from '@/i18n/en';
 import { cars } from '@/test/cars';
@@ -32,7 +32,7 @@ describe('booking form', () => {
     expect(windowRow('12:00 am')).toHaveTextContent('10 of 40 spaces left');
 
     await fillForm(user, ['KL01AB0001', 'KL01AB0002', 'kl 01 ab 0003']);
-    await submit(user);
+    await submitAndVerify(user);
 
     const confirmation = await screen.findByRole('region', { name: en.confirmationHeading });
     expect(confirmation).toHaveTextContent('Nilakkal');
@@ -57,7 +57,7 @@ describe('booking form', () => {
     await user.selectOptions(screen.getByLabelText(en.spacesLabel), '1');
     await user.selectOptions(screen.getByLabelText(en.spacesLabel), '2');
     expect(vehicleInput(2)).toHaveValue('KL01AB0002');
-    await submit(user);
+    await submitAndVerify(user);
     await screen.findByText(en.confirmationHeading);
     expect(createBooking.mock.calls[0]?.[0].vehicles).toEqual(cars('KL01AB0001', 'KL01AB0002'));
   });
@@ -76,7 +76,7 @@ describe('booking form', () => {
     await user.selectOptions(screen.getByLabelText(en.spacesLabel), '2');
     expect(vehicleType(2, 'Bike')).toBeChecked();
 
-    await submit(user);
+    await submitAndVerify(user);
     expect(await screen.findByText('KL01AB0001 (Bus), KL01AB0002 (Bike)')).toBeInTheDocument();
     await waitFor(() => expect(windowRow('12:00 pm')).toHaveTextContent('23 of 40 spaces left'));
   });
@@ -128,15 +128,17 @@ describe('booking form', () => {
     await openForm(user, '4:00 pm');
     await fillForm(user, ['KL01AB0001', 'KL01AB0002', 'KL01AB0003']);
     const { id: windowId = '' } = (await api.getWindows('nilakkal', '2026-12-23'))[4] ?? {};
+    const otpToken = await api.verifyOtp('9876500000', OTP);
     await api.createBooking({
       windowId,
       name: 'Biju',
       phone: '9876500000',
       vehicles: cars('KL02CD0001'),
-      idempotencyKey: 'biju'
+      idempotencyKey: 'biju',
+      otpToken
     });
 
-    await submit(user);
+    await submitAndVerify(user);
     expect(await screen.findByText(en.bookingErrors.WINDOW_FULL)).toBeInTheDocument();
     await waitFor(() => expect(screen.getByLabelText(en.spacesLabel))
       .toHaveAccessibleDescription(en.validation.tooManySpaces));
@@ -145,11 +147,47 @@ describe('booking form', () => {
     expect(await screen.findByText(en.confirmationHeading)).toBeInTheDocument();
   });
 
+  it('books only after a 6-digit code, and asks once for each phone number', async () => {
+    const { user, createBooking } = setup();
+    await openForm(user, '12:00 pm');
+    await fillForm(user, ['KL01AB0001']);
+    await submit(user);
+    await enterCode(user, '12');
+    expect(screen.getByLabelText(en.otpLabel))
+      .toHaveAccessibleDescription(en.validation.otpInvalid);
+    expect(createBooking).not.toHaveBeenCalled();
+    await enterCode(user, OTP);
+    await user.click(await screen.findByRole('button', { name: en.bookAnother }));
+
+    await fillForm(user, ['KL01AB0002']);
+    await submit(user);
+    expect(await screen.findByText('KL01AB0002 (Car)')).toBeInTheDocument();
+
+    await openForm(user, '8:00 pm');
+    await fillForm(user, ['KL01AB0003']);
+    await user.clear(screen.getByLabelText(en.phoneLabel));
+    await user.type(screen.getByLabelText(en.phoneLabel), '9876500000');
+    await submit(user);
+    expect(await screen.findByRole('dialog', { name: en.otpHeading })).toBeInTheDocument();
+    expect(createBooking).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the form when the pilgrim goes back', async () => {
+    const { user, createBooking } = setup();
+    await openForm(user, '12:00 pm');
+    await fillForm(user, ['KL01AB1234']);
+    await submit(user);
+    await user.click(await screen.findByRole('button', { name: en.otpCancel }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(vehicleInput(1)).toHaveValue('KL01AB1234');
+    expect(createBooking).not.toHaveBeenCalled();
+  });
+
   it('shows an error when booking fails', async () => {
     const { user } = setup({ createBooking: () => Promise.reject(new ApiError('NETWORK')) });
     await openForm(user, '12:00 pm');
     await fillForm(user, ['KL01AB1234']);
-    await submit(user);
+    await submitAndVerify(user);
     expect(await screen.findByText(en.bookingErrors.NETWORK)).toBeInTheDocument();
   });
 });

@@ -10,8 +10,11 @@ const PHONE = '9876543210';
 const NOON = 'nilakkal_2026-12-23_12:00';
 const EVENING = 'nilakkal_2026-12-23_20:00';
 
+/** These bookings are made directly, without the form that asks for a code. */
+const NO_OTP = { isOtpRequired: () => false };
+
 const book = (api: ParkingApi, windowId: string, vehicle: string) => api.createBooking({
-  windowId, name: 'Anu', phone: PHONE, vehicles: cars(vehicle), idempotencyKey: vehicle
+  windowId, name: 'Anu', phone: PHONE, vehicles: cars(vehicle), idempotencyKey: vehicle, otpToken: ''
 });
 
 /** An answer that the test gives when it is ready. */
@@ -56,7 +59,7 @@ afterEach(() => {
 
 describe('my bookings', () => {
   it('shows the bookings for a phone number, in Indian time', async () => {
-    const api = createTestApi();
+    const api = createTestApi(NO_OTP);
     const { id } = await book(api, NOON, 'KL01AB1234');
     await showBookings(api);
 
@@ -81,7 +84,7 @@ describe('my bookings', () => {
   });
 
   it('offers a retry when the bookings fail to load', async () => {
-    const api = createTestApi();
+    const api = createTestApi(NO_OTP);
     const { id } = await book(api, NOON, 'KL01AB1234');
     const getBookings = vi.fn(api.getBookings)
       .mockRejectedValueOnce(new ApiError('NETWORK'));
@@ -103,7 +106,7 @@ describe('my bookings', () => {
 
 describe('cancelling a booking', () => {
   it('asks first, and keeps the booking if the pilgrim changes their mind', async () => {
-    const api = createTestApi();
+    const api = createTestApi(NO_OTP);
     const { id } = await book(api, NOON, 'KL01AB1234');
     const cancelBooking = vi.fn(api.cancelBooking);
     const user = await showBookings({ ...api, cancelBooking });
@@ -115,7 +118,7 @@ describe('cancelling a booking', () => {
   });
 
   it('shows it as cancelled at once, and stays cancelled when the server agrees', async () => {
-    const api = createTestApi();
+    const api = createTestApi(NO_OTP);
     const { id } = await book(api, NOON, 'KL01AB1234');
     const answer = deferred<void>();
     const cancelBooking = vi.fn((bookingId: string) =>
@@ -139,7 +142,7 @@ describe('cancelling a booking', () => {
   });
 
   it('puts back only the booking that failed, and shows an error', async () => {
-    const api = createTestApi();
+    const api = createTestApi(NO_OTP);
     const first = await book(api, NOON, 'KL01AB0001');
     const second = await book(api, EVENING, 'KL01AB0002');
     const answer = deferred<Booking>();
@@ -170,7 +173,7 @@ describe('cancelling a booking', () => {
   });
 
   it('shows no error when only the response was lost', async () => {
-    const api = createTestApi();
+    const api = createTestApi(NO_OTP);
     const { id } = await book(api, NOON, 'KL01AB1234');
     const cancelBooking = vi.fn(async (bookingId: string) => {
       await api.cancelBooking(bookingId);
@@ -185,7 +188,7 @@ describe('cancelling a booking', () => {
   });
 
   it('ignores a refresh that was already on its way when cancelling', async () => {
-    const api = createTestApi();
+    const api = createTestApi(NO_OTP);
     const { id } = await book(api, NOON, 'KL01AB1234');
     let finishRefresh = () => {};
     const getBookings = vi.fn(api.getBookings);
@@ -213,7 +216,7 @@ describe('cancelling a booking', () => {
     // The periodic check of the time is faked too, so that the test can move it on.
     vi.useRealTimers();
     vi.useFakeTimers({ now: NOW, toFake: ['Date', 'setInterval', 'clearInterval'] });
-    const api = createTestApi();
+    const api = createTestApi(NO_OTP);
     const { id } = await book(api, NOON, 'KL01AB1234');
     await showBookings(api);
     const booking = await card(id);

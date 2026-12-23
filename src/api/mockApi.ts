@@ -2,7 +2,9 @@ import { MAX_NAME_LENGTH, MAX_SPACES_PER_BOOKING, VEHICLE_TYPES } from '@/api/co
 import { ApiError } from '@/api/errors';
 import { seedGrounds, seedWindows } from '@/api/seed';
 import type { Booking, BookingRequest, ParkingApi, ParkingWindow, Vehicle } from '@/api/types';
+import { createId } from '@/lib/createId';
 import { hasStarted, istTimestamp } from '@/lib/ist';
+import { isOtp } from '@/lib/otp';
 import { normalisePhone } from '@/lib/phone';
 import { normaliseVehicleNumber } from '@/lib/vehicle';
 
@@ -18,6 +20,8 @@ export interface MockApiConfig {
   lostResponseShare: () => number;
   now: () => number;
   random: () => number;
+  /** Tests about other things turn this off, to book without a code. */
+  isOtpRequired: () => boolean;
 }
 
 const MIN_DELAY_MS = 200;
@@ -29,7 +33,8 @@ const defaultConfig: MockApiConfig = {
   lostResponseShare: () => 0.5,
   // Looked up on each call, so that a test's fake clock also applies to the server.
   now: () => Date.now(),
-  random: Math.random
+  random: Math.random,
+  isOtpRequired: () => true
 };
 
 const wait = (ms: number) => new Promise<void>((resolve) => { setTimeout(resolve, ms); });
@@ -70,6 +75,8 @@ export const createMockApi = (overrides: Partial<MockApiConfig> = {}): ParkingAp
   const bookings: Booking[] = [];
   /** The booking made with each idempotency key. */
   const bookingsByKey = new Map<string, Booking>();
+  /** The phone number that each token was given for. */
+  const verifiedPhones = new Map<string, string>();
 
   const findWindow = (id: string): ParkingWindow => {
     const found = windows.find((window) => window.id === id);
@@ -111,8 +118,21 @@ export const createMockApi = (overrides: Partial<MockApiConfig> = {}): ParkingAp
       });
     }),
 
+    // Never fails like the other calls, so that the demo step doesn't get in the way.
+    verifyOtp: async (phoneInput, code) => {
+      await wait(config.delayMs());
+      const phone = normalisePhone(phoneInput);
+      if (phone === null || !isOtp(code)) throw new ApiError('INVALID_INPUT');
+      const token = createId();
+      verifiedPhones.set(token, phone);
+      return token;
+    },
+
     createBooking: (request) => respond(() => {
       const details = parseRequest(request);
+      if (config.isOtpRequired() && verifiedPhones.get(request.otpToken) !== details.phone) {
+        throw new ApiError('PHONE_NOT_VERIFIED');
+      }
       const window = findWindow(request.windowId);
 
       // Before the other checks: a booking that was made stays made, even if its window has

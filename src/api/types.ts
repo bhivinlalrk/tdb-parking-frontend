@@ -34,6 +34,8 @@ export interface BookingRequest {
    * so a retry is safe even when the first response was lost.
    */
   idempotencyKey: string;
+  /** From verifyOtp, for the same phone number. */
+  otpToken: string;
 }
 
 export type BookingStatus = 'confirmed' | 'cancelled';
@@ -53,6 +55,11 @@ export interface ParkingApi {
   getGrounds: () => Promise<Ground[]>;
   /** `date` is a YYYY-MM-DD date in India. */
   getWindows: (groundId: string, date: string) => Promise<ParkingWindow[]>;
+  /**
+   * Returns a token that lets this phone number book. A sample only: no SMS is sent, and any
+   * 6 digits are accepted. A real server would check the code that it sent.
+   */
+  verifyOtp: (phone: string, code: string) => Promise<string>;
   createBooking: (request: BookingRequest) => Promise<Booking>;
   getBookings: (phone: string) => Promise<Booking[]>;
   cancelBooking: (bookingId: string) => Promise<Booking>;

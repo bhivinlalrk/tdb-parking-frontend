@@ -51,11 +51,20 @@ export const en = {
   selectedWindowFull: 'This window is now full. Choose another one. Your details are kept.',
   selectedWindowStarted: 'This window has now started. Choose another one. Your details are kept.',
 
+  otpHeading: 'Verify your mobile number',
+  otpIntro: (phone: string) => `Enter the 6-digit code for ${phone}.`,
+  otpLabel: 'Verification code',
+  otpHint: 'Demo: no SMS is sent. Any 6 digits work.',
+  otpVerify: 'Verify and book',
+  otpVerifying: 'Verifying…',
+  otpCancel: 'Go back',
+
   validation: {
     nameRequired: 'Enter your name.',
     nameTooLong: 'Enter a shorter name.',
     phoneInvalid: 'Enter a 10-digit Indian mobile number.',
     tooManySpaces: 'There aren’t that many spaces left. Choose fewer.',
+    otpInvalid: 'Enter the 6 digits of the code.',
     vehicleInvalid: 'Enter a registration number such as KL 01 AB 1234.',
     vehicleRepeated: 'This vehicle is already in the booking.'
   },
@@ -67,7 +76,8 @@ export const en = {
     WINDOW_FULL: 'There aren’t enough spaces left in this window.',
     WINDOW_STARTED: 'This window has already started. Choose another one.',
     VEHICLE_ALREADY_BOOKED: 'One of these vehicles is already booked in this window.',
-    IDEMPOTENCY_CONFLICT: 'You already have a booking from your earlier attempt.'
+    IDEMPOTENCY_CONFLICT: 'You already have a booking from your earlier attempt.',
+    PHONE_NOT_VERIFIED: 'Your mobile number needs to be verified. Press Book to get a code.'
   },
   bookingInProgress: (ground: string, date: string, time: string) =>
     `Booking your parking at ${ground}, ${date}, ${time}…`,

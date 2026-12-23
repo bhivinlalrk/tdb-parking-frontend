@@ -7,7 +7,8 @@ export type ApiErrorCode =
   | 'WINDOW_FULL'
   | 'WINDOW_STARTED'
   | 'VEHICLE_ALREADY_BOOKED'
-  | 'IDEMPOTENCY_CONFLICT';
+  | 'IDEMPOTENCY_CONFLICT'
+  | 'PHONE_NOT_VERIFIED';
 
 /** Carries a code, not a sentence, so the interface can show it in any language. */
 export class ApiError extends Error {

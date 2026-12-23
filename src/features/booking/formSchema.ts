@@ -2,6 +2,7 @@ import * as yup from 'yup';
 import { MAX_NAME_LENGTH, MAX_SPACES_PER_BOOKING, VEHICLE_TYPES } from '@/api/constants';
 import type { Vehicle } from '@/api/types';
 import type { Text } from '@/i18n/en';
+import { isOtp } from '@/lib/otp';
 import { normalisePhone } from '@/lib/phone';
 import { normaliseVehicleNumber } from '@/lib/vehicle';
 
@@ -42,6 +43,11 @@ export const bookingSchema = yup.object({
 
 /** The My bookings form asks only for the phone number. */
 export const phoneSchema = bookingSchema.pick(['phone']);
+
+export const otpSchema = yup.object({
+  code: yup.string().trim().defined()
+    .test('code', 'otpInvalid' satisfies ValidationCode, isOtp)
+});
 
 export type BookingValues = yup.InferType<typeof bookingSchema>;
 

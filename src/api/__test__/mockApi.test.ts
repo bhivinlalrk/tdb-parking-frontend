@@ -16,7 +16,13 @@ const TEN_LEFT_WINDOW = `nilakkal_${TOMORROW}_00:00`;
 const FULL_WINDOW = `nilakkal_${TOMORROW}_04:00`;
 
 const setup = (overrides: Partial<MockApiConfig> = {}) =>
-  createMockApi({ delayMs: () => 0, failureRate: () => 0, now: () => NOW, ...overrides });
+  createMockApi({
+    delayMs: () => 0,
+    failureRate: () => 0,
+    now: () => NOW,
+    isOtpRequired: () => false,
+    ...overrides
+  });
 
 let keyCount = 0;
 const newKey = () => `key-${++keyCount}`;
@@ -27,6 +33,7 @@ const request = (overrides: Partial<BookingRequest> = {}): BookingRequest => ({
   phone: '9876543210',
   vehicles: cars('KL01AB1234'),
   idempotencyKey: newKey(),
+  otpToken: '',
   ...overrides
 });
 
@@ -108,6 +115,25 @@ describe('createBooking', () => {
     await api.createBooking(request());
     await expect(api.createBooking(request({ vehicles: cars('kl-01-ab-1234') })))
       .rejects.toMatchObject({ code: 'VEHICLE_ALREADY_BOOKED' });
+  });
+});
+
+describe('phone verification', () => {
+  const PHONE = '9876543210';
+
+  it('books only with a token for the same phone number', async () => {
+    const api = setup({ isOtpRequired: () => true });
+    await expect(api.createBooking(request())).rejects.toMatchObject({ code: 'PHONE_NOT_VERIFIED' });
+    const otpToken = await api.verifyOtp('+91 98765 43210', '123456');
+    await expect(api.createBooking(request({ otpToken, phone: '9876500000' })))
+      .rejects.toMatchObject({ code: 'PHONE_NOT_VERIFIED' });
+    await expect(api.createBooking(request({ otpToken }))).resolves.toMatchObject({ phone: PHONE });
+  });
+
+  it('accepts any 6 digits, even when other calls fail', async () => {
+    const api = setup({ failureRate: () => 1 });
+    await expect(api.verifyOtp(PHONE, '000000')).resolves.toEqual(expect.any(String));
+    await expect(api.verifyOtp(PHONE, '12345')).rejects.toMatchObject({ code: 'INVALID_INPUT' });
   });
 });
 
