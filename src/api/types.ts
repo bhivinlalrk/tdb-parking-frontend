@@ -18,6 +18,11 @@ export interface BookingRequest {
   phone: string;
   /** One per space, so the length is also the number of spaces booked. */
   vehicleNumbers: string[];
+  /**
+   * Identifies one attempt to book. Sending it again returns the booking already made,
+   * so a retry is safe even when the first response was lost.
+   */
+  idempotencyKey: string;
 }
 
 export type BookingStatus = 'confirmed' | 'cancelled';
