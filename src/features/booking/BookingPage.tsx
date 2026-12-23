@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { DAYS_AHEAD } from '@/api/constants';
-import WindowList from '@/features/booking/components/WindowList';
+import type { Booking } from '@/api/types';
+import BookingConfirmation from '@/features/booking/components/BookingConfirmation';
+import WindowSection from '@/features/booking/components/WindowSection';
 import { useGrounds } from '@/features/booking/queries';
 import ChoiceGroup from '@/features/shared/ChoiceGroup';
 import ErrorMessage from '@/features/shared/ErrorMessage';
@@ -15,6 +17,8 @@ const BookingPage = () => {
   const { data: grounds, isPending, refetch } = useGrounds();
   const [chosenGroundId, setChosenGroundId] = useState<string>();
   const [chosenDate, setChosenDate] = useState<string>();
+  // Kept here, so the confirmation stays when the ground or date changes.
+  const [lastBooking, setLastBooking] = useState<Booking>();
 
   if (isPending) return <Loading label={en.groundsLoading} />;
   if (!grounds) {
@@ -43,13 +47,22 @@ const BookingPage = () => {
         value={date}
         onChange={setChosenDate}
       />
-      <section aria-labelledby="windows-heading">
-        <h2 id="windows-heading" className="text-xl font-semibold">
-          {en.windowsHeading(ground.name, formatDate(date, en.locale))}
-        </h2>
-        <p className="mb-3 text-sm text-stone-600">{en.timesNote}</p>
-        <WindowList groundId={ground.id} date={date} now={now} />
-      </section>
+      {/* The key starts a fresh section, with no window selected, for each ground and date. */}
+      <WindowSection
+        key={`${ground.id} ${date}`}
+        ground={ground}
+        date={date}
+        now={now}
+        onSelect={() => setLastBooking(undefined)}
+        onBooked={setLastBooking}
+      />
+      {lastBooking && (
+        <BookingConfirmation
+          booking={lastBooking}
+          groundName={grounds.find(({ id }) => id === lastBooking.groundId)?.name ?? ''}
+          onClose={() => setLastBooking(undefined)}
+        />
+      )}
     </div>
   );
 };

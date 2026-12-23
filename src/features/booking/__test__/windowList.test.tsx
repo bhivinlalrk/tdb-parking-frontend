@@ -9,7 +9,8 @@ const networkError = () => Promise.reject(new ApiError('NETWORK'));
 /** The text of each window in the list, once it has loaded. */
 const windowTexts = async () => {
   const list = await screen.findByRole('list');
-  return within(list).getAllByRole('listitem').map(({ textContent }) => textContent);
+  return within(list).getAllByRole('listitem')
+    .map(({ textContent }) => textContent?.replace(en.selectWindow, ''));
 };
 
 beforeEach(() => {
@@ -78,6 +79,18 @@ describe('window list', () => {
     await user.click(screen.getByRole('button', { name: en.retry }));
     expect(await windowTexts()).toHaveLength(6);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('keeps the list but says it may be out of date when a refresh fails', async () => {
+    const api = createTestApi();
+    const getWindows = vi.fn(api.getWindows);
+    renderApp({ ...api, getWindows });
+    await windowTexts();
+
+    getWindows.mockImplementationOnce(networkError);
+    act(() => { globalThis.window.dispatchEvent(new Event('visibilitychange')); });
+    expect(await screen.findByRole('alert')).toHaveTextContent(en.windowsOutdated);
+    expect(await windowTexts()).toHaveLength(6);
   });
 
   it('offers a retry when the grounds fail to load', async () => {
