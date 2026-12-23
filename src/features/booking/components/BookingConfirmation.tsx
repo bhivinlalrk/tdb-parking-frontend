@@ -1,7 +1,9 @@
+import { useRef } from 'react';
 import type { BookingResult } from '@/features/booking/useBookingAttempt';
 import Button from '@/features/shared/Button';
 import { useText } from '@/i18n/language';
 import { formatDate, formatTime } from '@/lib/format';
+import { useFocusIfLost } from '@/lib/useFocusIfLost';
 
 interface BookingConfirmationProps {
   result: BookingResult;
@@ -11,6 +13,8 @@ interface BookingConfirmationProps {
 
 const BookingConfirmation = ({ result, groundName, onClose }: BookingConfirmationProps) => {
   const text = useText();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useFocusIfLost(headingRef);
   const { booking, isFromEarlierAttempt } = result;
   const details = [
     [text.bookingId, booking.id],
@@ -27,6 +31,8 @@ const BookingConfirmation = ({ result, groundName, onClose }: BookingConfirmatio
     >
       <h2
         id="confirmation-heading"
+        ref={headingRef}
+        tabIndex={-1}
         className="flex items-center gap-3 text-xl font-bold text-green-900"
       >
         <span

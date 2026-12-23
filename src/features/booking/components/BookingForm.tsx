@@ -22,7 +22,7 @@ interface BookingFormProps {
 const BookingForm = ({ ground, window, now, bookingAttempt }: BookingFormProps) => {
   const text = useText();
   // Nothing is marked wrong until the first attempt. After that, errors clear as they are fixed.
-  const { register, handleSubmit, watch, formState: { errors } } = useForm({
+  const { register, handleSubmit, setFocus, watch, formState: { errors } } = useForm({
     resolver: yupResolver(bookingSchema),
     defaultValues: {
       name: '',
@@ -52,17 +52,20 @@ const BookingForm = ({ ground, window, now, bookingAttempt }: BookingFormProps) 
   const hasTooManySpaces = status === 'open' && spaces > maxSpaces;
 
   const onSubmit = ({ name, phone, vehicles }: BookingValues) => {
+    if (hasTooManySpaces) setFocus('spaces');
     if (!canBook || hasTooManySpaces) return;
     bookingAttempt.book({ ground, window, details: { name, phone, vehicleNumbers: vehicles } });
   };
 
-  const problem = () => {
-    if (error && attempt?.window.id === window.id && canBook) return text.bookingErrors[error];
+  const bookingError = error && attempt?.window.id === window.id && canBook
+    ? text.bookingErrors[error]
+    : undefined;
+  const windowProblem = () => {
     if (isUnconfirmed) return undefined;
     if (status === 'started') return text.selectedWindowStarted;
     return status === 'full' ? text.selectedWindowFull : undefined;
   };
-  const problemText = problem();
+  const problemText = bookingError ?? windowProblem();
 
   return (
     <form
@@ -126,11 +129,17 @@ const BookingForm = ({ ground, window, now, bookingAttempt }: BookingFormProps) 
         ))}
       </div>
       {problemText && (
-        <p role="alert" className="rounded-xl border border-red-300 bg-red-50 p-4 text-red-900">
+        <p
+          // BookingAnnouncer already reads out a failed booking.
+          role={bookingError ? undefined : 'alert'}
+          className="rounded-xl border border-red-300 bg-red-50 p-4 text-red-900"
+        >
           {problemText}
         </p>
       )}
-      <Button type="submit" disabled={isPending || !canBook}>
+      {/* Not disabled while sending, because that would lose keyboard focus. The lock in
+          useBookingAttempt ignores further taps. */}
+      <Button type="submit" aria-disabled={isPending} disabled={!canBook}>
         {isPending ? text.submitting : text.submit}
       </Button>
     </form>

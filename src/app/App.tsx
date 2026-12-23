@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import LanguageSwitch from '@/app/LanguageSwitch';
 import NavLink from '@/app/NavLink';
 import BookingPage from '@/features/booking/BookingPage';
+import BookingAnnouncer from '@/features/booking/components/BookingAnnouncer';
 import MyBookingsPage from '@/features/booking/MyBookingsPage';
 import { useBookingAttempt } from '@/features/booking/useBookingAttempt';
 import { useText } from '@/i18n/language';
@@ -49,6 +50,7 @@ const App = () => {
           </div>
         </div>
       </header>
+      <BookingAnnouncer bookingAttempt={bookingAttempt} />
       {/* Pulled up so that the first card overlaps the header. */}
       <main className="mx-auto -mt-10 max-w-5xl px-4 pb-12">
         {isMyBookings ? <MyBookingsPage /> : <BookingPage bookingAttempt={bookingAttempt} />}

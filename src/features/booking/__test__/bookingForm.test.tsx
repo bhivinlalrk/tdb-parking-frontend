@@ -130,6 +130,6 @@ describe('booking form', () => {
     await openForm(user, '12:00 pm');
     await fillForm(user, ['KL01AB1234']);
     await submit(user);
-    expect(await screen.findByRole('alert')).toHaveTextContent(en.bookingErrors.NETWORK);
+    expect(await screen.findByText(en.bookingErrors.NETWORK)).toBeInTheDocument();
   });
 });
