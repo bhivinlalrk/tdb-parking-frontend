@@ -1,0 +1,146 @@
+import { MAX_NAME_LENGTH, MAX_SPACES_PER_BOOKING } from '@/api/constants';
+import { ApiError } from '@/api/errors';
+import { seedGrounds, seedWindows } from '@/api/seed';
+import type { Booking, BookingRequest, ParkingApi, ParkingWindow } from '@/api/types';
+import { hasStarted, istTimestamp } from '@/lib/ist';
+import { normalisePhone } from '@/lib/phone';
+import { normaliseVehicleNumber } from '@/lib/vehicle';
+
+export interface MockApiConfig {
+  /** Milliseconds to wait before the server handles a call. */
+  delayMs: () => number;
+  /** Share of calls that fail with NETWORK, from 0 to 1. */
+  failureRate: () => number;
+  /**
+   * Of the failed writes, the share that reach the server and lose only the response.
+   * The rest fail before anything is saved.
+   */
+  lostResponseShare: () => number;
+  now: () => number;
+  random: () => number;
+}
+
+const MIN_DELAY_MS = 200;
+const MAX_DELAY_MS = 1500;
+
+const defaultConfig: MockApiConfig = {
+  delayMs: () => MIN_DELAY_MS + Math.random() * (MAX_DELAY_MS - MIN_DELAY_MS),
+  failureRate: () => 0.2,
+  lostResponseShare: () => 0,
+  now: Date.now,
+  random: Math.random
+};
+
+const wait = (ms: number) => new Promise<void>((resolve) => { setTimeout(resolve, ms); });
+
+/** Validates a request and returns it in the form it is stored in. */
+const parseRequest = (request: BookingRequest) => {
+  const name = request.name.trim();
+  const phone = normalisePhone(request.phone);
+  const vehicleNumbers = request.vehicleNumbers
+    .map(normaliseVehicleNumber)
+    .filter((vehicle) => vehicle !== null);
+
+  const isValid = name !== ''
+    && name.length <= MAX_NAME_LENGTH
+    && vehicleNumbers.length === request.vehicleNumbers.length
+    && vehicleNumbers.length >= 1
+    && vehicleNumbers.length <= MAX_SPACES_PER_BOOKING
+    && new Set(vehicleNumbers).size === vehicleNumbers.length;
+
+  if (!isValid || phone === null) throw new ApiError('INVALID_INPUT');
+  return { name, phone, vehicleNumbers };
+};
+
+/** An in-memory server. Its data lasts until the page is refreshed. */
+export const createMockApi = (overrides: Partial<MockApiConfig> = {}): ParkingApi => {
+  const config = { ...defaultConfig, ...overrides };
+  const grounds = seedGrounds();
+  const windows = seedWindows(grounds, config.now());
+  const bookings: Booking[] = [];
+
+  const findWindow = (id: string): ParkingWindow => {
+    const found = windows.find((window) => window.id === id);
+    if (!found) throw new ApiError('NOT_FOUND');
+    return found;
+  };
+
+  /**
+   * Runs an operation the way a slow, unreliable network would. The operation is
+   * synchronous and starts after the delay, so nothing can change between its checks
+   * and its writes, and two requests can't both take the last space.
+   */
+  const respond = async <T>(operation: () => T, isWrite = false): Promise<T> => {
+    await wait(config.delayMs());
+    if (config.random() < config.failureRate()) {
+      if (isWrite && config.random() < config.lostResponseShare()) {
+        try {
+          operation();
+        } catch {
+          // The server's refusal is lost along with the response.
+        }
+      }
+      throw new ApiError('NETWORK');
+    }
+    // A copy, as from a real network, so that callers can't change the server's data.
+    return structuredClone(operation());
+  };
+
+  return {
+    getGrounds: () => respond(() => grounds),
+
+    getWindows: (groundId, date) => respond(() => {
+      if (!grounds.some((ground) => ground.id === groundId)) throw new ApiError('NOT_FOUND');
+      const dayStart = Date.parse(istTimestamp(date, '00:00'));
+      const dayEnd = Date.parse(istTimestamp(date, '23:59'));
+      return windows.filter((window) => {
+        const start = Date.parse(window.startsAt);
+        return window.groundId === groundId && start >= dayStart && start <= dayEnd;
+      });
+    }),
+
+    createBooking: (request) => respond(() => {
+      const details = parseRequest(request);
+      const window = findWindow(request.windowId);
+      if (hasStarted(window.startsAt, config.now())) throw new ApiError('WINDOW_STARTED');
+
+      const alreadyBooked = bookings
+        .filter((booking) => booking.windowId === window.id && booking.status === 'confirmed')
+        .flatMap((booking) => booking.vehicleNumbers);
+      if (details.vehicleNumbers.some((vehicle) => alreadyBooked.includes(vehicle))) {
+        throw new ApiError('VEHICLE_ALREADY_BOOKED');
+      }
+      if (details.vehicleNumbers.length > window.remaining) throw new ApiError('WINDOW_FULL');
+
+      const booking: Booking = {
+        id: `TDB-${String(bookings.length + 1).padStart(4, '0')}`,
+        windowId: window.id,
+        groundId: window.groundId,
+        startsAt: window.startsAt,
+        ...details,
+        status: 'confirmed'
+      };
+      window.remaining -= details.vehicleNumbers.length;
+      bookings.push(booking);
+      return booking;
+    }, true),
+
+    getBookings: (phoneInput) => respond(() => {
+      const phone = normalisePhone(phoneInput);
+      if (phone === null) throw new ApiError('INVALID_INPUT');
+      return bookings.filter((booking) => booking.phone === phone).reverse();
+    }),
+
+    cancelBooking: (bookingId) => respond(() => {
+      const booking = bookings.find(({ id }) => id === bookingId);
+      if (!booking) throw new ApiError('NOT_FOUND');
+      // Cancelling again changes nothing, so the spaces are released only once.
+      if (booking.status === 'cancelled') return booking;
+      if (hasStarted(booking.startsAt, config.now())) throw new ApiError('WINDOW_STARTED');
+
+      booking.status = 'cancelled';
+      findWindow(booking.windowId).remaining += booking.vehicleNumbers.length;
+      return booking;
+    }, true)
+  };
+};
