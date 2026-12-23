@@ -127,7 +127,10 @@ describe('cancelling a booking', () => {
     expect(booking.getByText(en.bookingStatus.cancelled)).toBeInTheDocument();
     expect(booking.getByRole('heading')).toHaveFocus();
 
-    await act(async () => answer.resolve());
+    await act(async () => {
+      answer.resolve();
+      await answer.promise;
+    });
     await waitFor(() => expect(booking.queryByText(en.cancelSaving)).not.toBeInTheDocument());
     expect(booking.getByText(en.bookingStatus.cancelled)).toBeInTheDocument();
     const windows = await api.getWindows('nilakkal', '2026-12-23');
@@ -155,7 +158,10 @@ describe('cancelling a booking', () => {
 
     // The refresh fails too, so only the rollback can put the booking back.
     getBookings.mockRejectedValue(new ApiError('NETWORK'));
-    await act(async () => answer.reject(new ApiError('NETWORK')));
+    await act(async () => {
+      answer.reject(new ApiError('NETWORK'));
+      await answer.promise.catch(() => undefined);
+    });
     expect(await failing.findByRole('alert')).toHaveTextContent(en.cancelFailed);
     expect(failing.getByText(en.bookingStatus.confirmed)).toBeInTheDocument();
     expect(failing.getByRole('button', { name: en.cancelBookingFor(first.id) })).toBeEnabled();
