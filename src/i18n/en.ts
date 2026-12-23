@@ -72,5 +72,31 @@ export const en = {
   bookingId: 'Booking number',
   startTimeLabel: 'Start time',
   vehiclesLabel: 'Vehicles',
-  bookAnother: 'Book another'
+  bookAnother: 'Book another',
+
+  navLabel: 'Main',
+  navBook: 'Book parking',
+  navMyBookings: 'My bookings',
+
+  myBookingsHeading: 'My bookings',
+  myBookingsIntro: 'Enter the mobile number you booked with.',
+  findBookings: 'Show bookings',
+  bookingsLoading: 'Loading your bookings…',
+  bookingsError: 'We couldn’t load your bookings.',
+  bookingsOutdated: 'We couldn’t refresh your bookings. This list may be out of date.',
+  bookingsEmpty: 'There are no bookings for this number.',
+  bookingStatus: { confirmed: 'Confirmed', cancelled: 'Cancelled' },
+  cannotCancelStarted: 'This booking can’t be cancelled, because its window has already started.',
+
+  cancelBooking: 'Cancel booking',
+  cancelBookingFor: (id: string) => `Cancel booking ${id}`,
+  cancelSaving: 'Saving the cancellation…',
+  cancelDialogHeading: 'Cancel this booking?',
+  cancelDialogText: (ground: string, date: string, time: string, vehicles: string) =>
+    `${ground}, ${date}, ${time}, for ${vehicles}. Your spaces will be given up.`,
+  cancelConfirm: 'Yes, cancel it',
+  cancelKeep: 'Keep booking',
+  cancelFailed: 'We couldn’t confirm the cancellation, so this booking may still be active. '
+    + 'Please try again.',
+  cancelRefusedStarted: 'The booking wasn’t cancelled, because its window has already started.'
 };

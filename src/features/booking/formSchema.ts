@@ -36,6 +36,9 @@ export const bookingSchema = yup.object({
     })
 });
 
+/** The My bookings form asks only for the phone number. */
+export const phoneSchema = bookingSchema.pick(['phone']);
+
 export type BookingValues = yup.InferType<typeof bookingSchema>;
 
 const isValidationCode = (message: string): message is ValidationCode => message in en.validation;

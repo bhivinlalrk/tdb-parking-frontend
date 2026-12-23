@@ -21,8 +21,8 @@ const errorCode = (error: Error): ApiErrorCode =>
   error instanceof ApiError ? error.code : 'NETWORK';
 
 /**
- * Sends bookings so that a double tap or a retry never books twice. It belongs to the page,
- * not the form, so a result isn't lost when the ground or date changes while it is sent.
+ * Sends bookings so that a double tap or a retry never books twice. It belongs to the app,
+ * not the form, so a result isn't lost when the ground, date or page changes while it is sent.
  */
 export const useBookingAttempt = () => {
   const api = useApi();

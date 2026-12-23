@@ -1,7 +1,7 @@
 import BookingConfirmation from '@/features/booking/components/BookingConfirmation';
 import WindowSection from '@/features/booking/components/WindowSection';
 import { useGrounds } from '@/features/booking/queries';
-import { useBookingAttempt } from '@/features/booking/useBookingAttempt';
+import type { BookingAttemptState } from '@/features/booking/useBookingAttempt';
 import { useSelection } from '@/features/booking/useSelection';
 import Card from '@/features/shared/Card';
 import ChoiceGroup from '@/features/shared/ChoiceGroup';
@@ -11,13 +11,16 @@ import { en } from '@/i18n/en';
 import { formatDate } from '@/lib/format';
 import { useNow } from '@/lib/useNow';
 
-const BookingPage = () => {
+interface BookingPageProps {
+  bookingAttempt: BookingAttemptState;
+}
+
+const BookingPage = ({ bookingAttempt }: BookingPageProps) => {
   const now = useNow();
   const { data: grounds, isPending, refetch } = useGrounds();
   const {
     ground, date, dates, isGroundUnavailable, isDateUnavailable, select
   } = useSelection(grounds ?? [], now);
-  const bookingAttempt = useBookingAttempt();
   const { result, clearResult } = bookingAttempt;
 
   if (isPending) return <Loading label={en.groundsLoading} />;

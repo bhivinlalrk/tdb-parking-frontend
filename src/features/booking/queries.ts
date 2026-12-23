@@ -14,3 +14,13 @@ export const useWindows = (groundId: string, date: string) => {
     queryFn: () => api.getWindows(groundId, date)
   });
 };
+
+const bookingsKey = (phone: string) => ['bookings', phone];
+
+export const useBookings = (phone: string) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: bookingsKey(phone),
+    queryFn: () => api.getBookings(phone)
+  });
+};
