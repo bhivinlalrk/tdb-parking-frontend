@@ -46,4 +46,4 @@ GitHub Actions runs the lint, build and tests on every pull request and on `main
 3. [Safe submit](https://github.com/bhivinlalrk/tdb-parking-frontend/pull/3)
 4. [My bookings and cancellation](https://github.com/bhivinlalrk/tdb-parking-frontend/pull/4)
 5. [Accessibility and Malayalam](https://github.com/bhivinlalrk/tdb-parking-frontend/pull/5)
-6. [Code quality: linting, CI and refactoring](https://github.com/bhivinlalrk/tdb-parking-frontend/pull/6)
+6. [Code quality and vehicle types](https://github.com/bhivinlalrk/tdb-parking-frontend/pull/6)
