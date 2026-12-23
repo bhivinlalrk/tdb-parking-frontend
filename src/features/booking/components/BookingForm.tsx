@@ -4,11 +4,11 @@ import { ApiError } from '@/api/errors';
 import type { Booking, ParkingWindow } from '@/api/types';
 import { useCreateBooking } from '@/features/booking/queries';
 import { hasErrors, validateBooking, type ValidationCode } from '@/features/booking/validation';
+import { getWindowStatus } from '@/features/booking/windowStatus';
 import Button from '@/features/shared/Button';
 import Field from '@/features/shared/Field';
 import { en } from '@/i18n/en';
 import { formatTime } from '@/lib/format';
-import { hasStarted } from '@/lib/ist';
 
 interface BookingFormProps {
   /** Can change while the form is open. The values typed so far are kept. */
@@ -32,8 +32,7 @@ const BookingForm = ({ window, now, onBooked }: BookingFormProps) => {
   // The form opens below the list, so bring the pilgrim to it.
   useEffect(() => headingRef.current?.focus(), [window.id]);
 
-  const isStarted = hasStarted(window.startsAt, now);
-  const isFull = window.remaining === 0;
+  const status = getWindowStatus(window, now);
   const maxSpaces = Math.min(MAX_SPACES_PER_BOOKING, window.remaining);
   const values = { name, phone, vehicleNumbers: vehicles.slice(0, spaces) };
   const errors = validateBooking(values, maxSpaces);
@@ -46,13 +45,13 @@ const BookingForm = ({ window, now, onBooked }: BookingFormProps) => {
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setHasTriedToSubmit(true);
-    if (hasErrors(errors) || isStarted || isFull || booking.isPending) return;
+    if (hasErrors(errors) || status !== 'open' || booking.isPending) return;
     booking.mutate({ windowId: window.id, ...values });
   };
 
   const problem = () => {
-    if (isStarted) return en.selectedWindowStarted;
-    if (isFull) return en.selectedWindowFull;
+    if (status === 'started') return en.selectedWindowStarted;
+    if (status === 'full') return en.selectedWindowFull;
     // An error from a window chosen earlier says nothing about this one.
     if (!booking.error || booking.variables?.windowId !== window.id) return undefined;
     return en.bookingErrors[booking.error instanceof ApiError ? booking.error.code : 'NETWORK'];
@@ -94,7 +93,7 @@ const BookingForm = ({ window, now, onBooked }: BookingFormProps) => {
         label={en.spacesLabel}
         hint={en.spacesHint(maxSpaces)}
         // Shown at once, because spaces can run out after the number was chosen.
-        error={isFull ? undefined : errorText(errors.spaces)}
+        error={status === 'full' ? undefined : errorText(errors.spaces)}
       >
         {(control) => (
           <select
@@ -134,7 +133,7 @@ const BookingForm = ({ window, now, onBooked }: BookingFormProps) => {
           {problemText}
         </p>
       )}
-      <Button type="submit" disabled={booking.isPending || isStarted || isFull}>
+      <Button type="submit" disabled={booking.isPending || status !== 'open'}>
         {booking.isPending ? en.submitting : en.submit}
       </Button>
     </form>
