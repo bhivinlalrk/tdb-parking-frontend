@@ -70,6 +70,18 @@ describe('booking form', () => {
     expect(options()).toHaveLength(5);
   });
 
+  it('sends only the chosen spaces, but keeps the other vehicle numbers', async () => {
+    const { user, createBooking } = setup();
+    await openForm(user, '12:00 pm');
+    await fillForm(user, ['KL01AB0001', 'KL01AB0002', 'KL01AB0003']);
+    await user.selectOptions(screen.getByLabelText(en.spacesLabel), '1');
+    await user.selectOptions(screen.getByLabelText(en.spacesLabel), '2');
+    expect(vehicleInput(2)).toHaveValue('KL01AB0002');
+    await submit(user);
+    await screen.findByText(en.confirmationHeading);
+    expect(createBooking.mock.calls[0]?.[0].vehicleNumbers).toEqual(['KL01AB0001', 'KL01AB0002']);
+  });
+
   it('cannot select a window that is full or has started', async () => {
     const { user } = setup();
     expect(await screen.findAllByRole('button', { name: /^Select/ })).toHaveLength(3);
@@ -92,6 +104,11 @@ describe('booking form', () => {
     await submit(user);
     expect(vehicleInput(2)).toHaveAccessibleDescription(en.validation.vehicleRepeated);
     expect(createBooking).not.toHaveBeenCalled();
+
+    // Correcting the first of the two also clears the error on the second.
+    await user.clear(vehicleInput(1));
+    await user.type(vehicleInput(1), 'KL01AB9999');
+    expect(vehicleInput(2)).toHaveAccessibleDescription(en.vehicleHint);
   });
 
   it('keeps the details and closes the form to booking when the window starts', async () => {
