@@ -68,62 +68,64 @@ const BookingForm = ({ ground, window, now, bookingAttempt }: BookingFormProps) 
       noValidate
       onSubmit={(event) => { void handleSubmit(onSubmit)(event); }}
       aria-labelledby="booking-heading"
-      className="space-y-4 rounded-md border border-stone-300 bg-white p-4"
+      className="space-y-5 rounded-2xl border border-stone-200 border-t-4 border-t-orange-800 bg-white p-4 shadow-sm sm:p-6"
     >
-      <h3 id="booking-heading" ref={headingRef} tabIndex={-1} className="text-lg font-semibold">
+      <h3 id="booking-heading" ref={headingRef} tabIndex={-1} className="text-xl font-bold">
         {en.formHeading(formatTime(window.startsAt, en.locale))}
       </h3>
-      <Field label={en.nameLabel} error={errorText(errors.name?.message)}>
-        {(control) => <input {...control} autoComplete="name" {...register('name')} />}
-      </Field>
-      <Field
-        label={en.phoneLabel}
-        hint={en.phoneHint}
-        error={errorText(errors.phone?.message)}
-      >
-        {(control) => (
-          <input {...control} type="tel" autoComplete="tel" {...register('phone')} />
-        )}
-      </Field>
-      <Field
-        label={en.spacesLabel}
-        hint={en.spacesHint(maxSpaces)}
-        error={hasTooManySpaces ? en.validation.tooManySpaces : undefined}
-      >
-        {(control) => (
-          <select
-            {...control}
-            {...register('spaces', { valueAsNumber: true, deps: ['vehicles'] })}
-          >
-            {Array.from({ length: Math.max(maxSpaces, spaces) }, (_, index) => index + 1).map(
-              (count) => (
-                <option key={count} value={count} disabled={count > maxSpaces}>{count}</option>
-              )
-            )}
-          </select>
-        )}
-      </Field>
-      {Array.from({ length: spaces }, (_, index) => (
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field label={en.nameLabel} error={errorText(errors.name?.message)}>
+          {(control) => <input {...control} autoComplete="name" {...register('name')} />}
+        </Field>
         <Field
-          // The position is the identity here: space 1, space 2 and so on.
-          key={index}
-          label={en.vehicleLabel(index + 1)}
-          hint={en.vehicleHint}
-          error={errorText(errors.vehicles?.[index]?.message)}
+          label={en.phoneLabel}
+          hint={en.phoneHint}
+          error={errorText(errors.phone?.message)}
         >
           {(control) => (
-            <input
-              {...control}
-              autoComplete="off"
-              autoCapitalize="characters"
-              // Changing one vehicle can fix or cause a repeat in another, so check them all.
-              {...register(`vehicles.${index}`, { deps: ['vehicles'] })}
-            />
+            <input {...control} type="tel" autoComplete="tel" {...register('phone')} />
           )}
         </Field>
-      ))}
+        <Field
+          label={en.spacesLabel}
+          hint={en.spacesHint(maxSpaces)}
+          error={hasTooManySpaces ? en.validation.tooManySpaces : undefined}
+        >
+          {(control) => (
+            <select
+              {...control}
+              {...register('spaces', { valueAsNumber: true, deps: ['vehicles'] })}
+            >
+              {Array.from({ length: Math.max(maxSpaces, spaces) }, (_, index) => index + 1).map(
+                (count) => (
+                  <option key={count} value={count} disabled={count > maxSpaces}>{count}</option>
+                )
+              )}
+            </select>
+          )}
+        </Field>
+        {Array.from({ length: spaces }, (_, index) => (
+          <Field
+            // The position is the identity here: space 1, space 2 and so on.
+            key={index}
+            label={en.vehicleLabel(index + 1)}
+            hint={en.vehicleHint}
+            error={errorText(errors.vehicles?.[index]?.message)}
+          >
+            {(control) => (
+              <input
+                {...control}
+                autoComplete="off"
+                autoCapitalize="characters"
+                // Changing one vehicle can fix or cause a repeat in another, so check them all.
+                {...register(`vehicles.${index}`, { deps: ['vehicles'] })}
+              />
+            )}
+          </Field>
+        ))}
+      </div>
       {problemText && (
-        <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-red-900">
+        <p role="alert" className="rounded-xl border border-red-300 bg-red-50 p-4 text-red-900">
           {problemText}
         </p>
       )}

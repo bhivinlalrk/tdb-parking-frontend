@@ -24,7 +24,7 @@ const AttemptStatus = ({ bookingAttempt }: AttemptStatusProps) => {
   return (
     <div
       role="alert"
-      className="space-y-3 rounded-md border border-red-300 bg-red-50 p-4 text-red-900"
+      className="space-y-3 rounded-xl border border-red-300 bg-red-50 p-4 text-red-900"
     >
       <p className="font-medium">{en.bookingFailedFor(...what)}</p>
       <p>{en.bookingErrors[error]}</p>

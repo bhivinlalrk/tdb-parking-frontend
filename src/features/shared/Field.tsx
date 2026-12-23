@@ -22,10 +22,10 @@ const Field = ({ label, hint, error, children }: FieldProps) => {
 
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block font-medium">{label}</label>
+      <label htmlFor={id} className="mb-1.5 block font-medium text-stone-800">{label}</label>
       {children({
         id,
-        className: `min-h-11 w-full rounded-md border bg-white px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-800 ${
+        className: `min-h-11 w-full rounded-lg border bg-white px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-800 ${
           error ? 'border-red-700' : 'border-stone-500'
         }`,
         'aria-invalid': error !== undefined,

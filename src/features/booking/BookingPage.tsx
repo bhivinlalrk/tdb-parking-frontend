@@ -3,6 +3,7 @@ import WindowSection from '@/features/booking/components/WindowSection';
 import { useGrounds } from '@/features/booking/queries';
 import { useBookingAttempt } from '@/features/booking/useBookingAttempt';
 import { useSelection } from '@/features/booking/useSelection';
+import Card from '@/features/shared/Card';
 import ChoiceGroup from '@/features/shared/ChoiceGroup';
 import ErrorMessage from '@/features/shared/ErrorMessage';
 import Loading from '@/features/shared/Loading';
@@ -29,23 +30,29 @@ const BookingPage = () => {
   return (
     <div className="space-y-6">
       {(isGroundUnavailable || isDateUnavailable) && (
-        <div role="status" className="rounded-md border border-amber-600 bg-amber-50 p-4">
+        <div role="status" className="rounded-xl border border-amber-600 bg-amber-50 p-4">
           {isGroundUnavailable && <p>{en.groundUnavailable(ground.name)}</p>}
           {isDateUnavailable && <p>{en.dateUnavailable(formatDate(date, en.locale))}</p>}
         </div>
       )}
-      <ChoiceGroup
-        label={en.groundLabel}
-        choices={grounds.map(({ id, name }) => ({ value: id, label: name }))}
-        value={ground.id}
-        onChange={(groundId) => select(groundId, date)}
-      />
-      <ChoiceGroup
-        label={en.dateLabel}
-        choices={dates.map((day) => ({ value: day, label: formatDate(day, en.locale) }))}
-        value={date}
-        onChange={(day) => select(ground.id, day)}
-      />
+      <Card>
+        <div className="space-y-6">
+          <ChoiceGroup
+            label={en.groundLabel}
+            choices={grounds.map(({ id, name }) => ({ value: id, label: name }))}
+            value={ground.id}
+            onChange={(groundId) => select(groundId, date)}
+            columns="grid-cols-3"
+          />
+          <ChoiceGroup
+            label={en.dateLabel}
+            choices={dates.map((day) => ({ value: day, label: formatDate(day, en.locale) }))}
+            value={date}
+            onChange={(day) => select(ground.id, day)}
+            columns="grid-cols-2 sm:grid-cols-4 lg:grid-cols-7"
+          />
+        </div>
+      </Card>
       {/* The key starts a fresh section, with no window selected, for each ground and date. */}
       <WindowSection
         key={`${ground.id} ${date}`}

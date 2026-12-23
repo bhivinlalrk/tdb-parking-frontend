@@ -21,27 +21,38 @@ const WindowItem = ({ window, now, isSelected, onSelect }: WindowItemProps) => {
   }[status];
   const time = formatTime(window.startsAt, en.locale);
 
+  const takenPercent = 100 - (window.remaining / window.capacity) * 100;
+
   return (
     <li
-      className={`flex min-h-16 items-center justify-between gap-4 rounded-md border px-4 py-2 ${
-        isOpen ? 'border-stone-300 bg-white' : 'border-stone-200 bg-stone-100 text-stone-600'
-      }`}
+      className={`rounded-xl border p-4 ${
+        isOpen ? 'bg-white shadow-sm' : 'bg-stone-100 text-stone-600'
+      } ${isSelected ? 'border-orange-800 ring-1 ring-orange-800' : 'border-stone-200'}`}
     >
-      <div className="sm:flex sm:items-baseline sm:gap-6">
-        <time dateTime={window.startsAt} className="block text-lg font-semibold sm:w-24">
-          {time}
-        </time>
-        <span>{statusText}</span>
+      <div className="flex min-h-14 items-center justify-between gap-4">
+        <div>
+          <time dateTime={window.startsAt} className="block text-xl font-bold">{time}</time>
+          <span className="text-sm">{statusText}</span>
+        </div>
+        {isOpen && (
+          <Button
+            variant={isSelected ? 'solid' : 'outline'}
+            aria-label={en.selectWindowAt(time)}
+            aria-pressed={isSelected}
+            onClick={() => onSelect(window.id)}
+          >
+            {en.selectWindow}
+          </Button>
+        )}
       </div>
+      {/* Repeats the text above as a picture, so screen readers skip it. */}
       {isOpen && (
-        <Button
-          variant={isSelected ? 'solid' : 'outline'}
-          aria-label={en.selectWindowAt(time)}
-          aria-pressed={isSelected}
-          onClick={() => onSelect(window.id)}
-        >
-          {en.selectWindow}
-        </Button>
+        <div aria-hidden="true" className="mt-3 h-2 overflow-hidden rounded-full bg-stone-200">
+          <div
+            className={`h-full rounded-full ${takenPercent >= 75 ? 'bg-amber-600' : 'bg-green-700'}`}
+            style={{ width: `${takenPercent}%` }}
+          />
+        </div>
       )}
     </li>
   );

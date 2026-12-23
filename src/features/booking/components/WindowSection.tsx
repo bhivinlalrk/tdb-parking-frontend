@@ -34,12 +34,12 @@ const WindowSection = ({ ground, date, now, bookingAttempt }: WindowSectionProps
   };
 
   return (
-    <section aria-labelledby="windows-heading" className="space-y-3">
+    <section aria-labelledby="windows-heading" className="space-y-4">
       <div>
-        <h2 id="windows-heading" className="text-xl font-semibold">
+        <h2 id="windows-heading" className="text-2xl font-bold text-stone-900">
           {en.windowsHeading(ground.name, formatDate(date, en.locale))}
         </h2>
-        <p className="text-sm text-stone-600">
+        <p className="mt-1 text-sm text-stone-600">
           {windows && isFetching ? en.windowsUpdating : en.timesNote}
         </p>
       </div>
@@ -51,9 +51,9 @@ const WindowSection = ({ ground, date, now, bookingAttempt }: WindowSectionProps
           onRetry={() => { void refetch(); }}
         />
       )}
-      {windows?.length === 0 && <p className="py-4 text-stone-700">{en.windowsEmpty}</p>}
+      {windows?.length === 0 && <p className="rounded-xl border border-dashed border-stone-300 bg-white px-4 py-8 text-center text-stone-700">{en.windowsEmpty}</p>}
       {windows && windows.length > 0 && (
-        <ul className="space-y-2">
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {windows.map((window) => (
             <WindowItem
               key={window.id}

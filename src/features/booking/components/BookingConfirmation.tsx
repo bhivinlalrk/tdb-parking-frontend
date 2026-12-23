@@ -22,17 +22,26 @@ const BookingConfirmation = ({ result, groundName, onClose }: BookingConfirmatio
   return (
     <section
       aria-labelledby="confirmation-heading"
-      className="space-y-4 rounded-md border border-green-700 bg-green-50 p-4"
+      className="space-y-5 rounded-2xl border border-green-700 bg-green-50 p-4 shadow-sm sm:p-6"
     >
-      <h2 id="confirmation-heading" className="text-lg font-semibold text-green-900">
+      <h2
+        id="confirmation-heading"
+        className="flex items-center gap-3 text-xl font-bold text-green-900"
+      >
+        <span
+          aria-hidden="true"
+          className="flex size-8 shrink-0 items-center justify-center rounded-full bg-green-700 text-white"
+        >
+          ✓
+        </span>
         {en.confirmationHeading}
       </h2>
       {isFromEarlierAttempt && <p>{en.earlierBookingNote}</p>}
-      <dl className="space-y-1">
+      <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {details.map(([term, value]) => (
-          <div key={term} className="flex flex-wrap gap-x-2">
-            <dt className="font-medium">{term}:</dt>
-            <dd>{value}</dd>
+          <div key={term}>
+            <dt className="text-sm text-stone-700">{term}</dt>
+            <dd className="font-semibold">{value}</dd>
           </div>
         ))}
       </dl>
