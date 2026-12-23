@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import type { ApiErrorCode } from '@/api/errors';
 import type { BookingAttemptState } from '@/features/booking/useBookingAttempt';
+import { useGroundName } from '@/features/booking/useGroundName';
 import Button from '@/features/shared/Button';
 import Loading from '@/features/shared/Loading';
 import { useText } from '@/i18n/language';
@@ -41,12 +42,13 @@ interface AttemptStatusProps {
  */
 const AttemptStatus = ({ bookingAttempt }: AttemptStatusProps) => {
   const text = useText();
+  const groundName = useGroundName();
   const { attempt, isPending, error, book, dismissError } = bookingAttempt;
   if (!attempt) return null;
 
   const { ground, window } = attempt;
   const what = [
-    text.groundNames[ground.id] ?? ground.name,
+    groundName(ground.id),
     formatDate(window.startsAt, text.locale),
     formatTime(window.startsAt, text.locale)
   ] as const;

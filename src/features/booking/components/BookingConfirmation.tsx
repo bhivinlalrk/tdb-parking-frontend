@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { describeVehicles } from '@/features/booking/describeVehicles';
 import type { BookingResult } from '@/features/booking/useBookingAttempt';
 import Button from '@/features/shared/Button';
 import { useText } from '@/i18n/language';
@@ -21,7 +22,7 @@ const BookingConfirmation = ({ result, groundName, onClose }: BookingConfirmatio
     [text.groundLabel, groundName],
     [text.dateLabel, formatDate(booking.startsAt, text.locale)],
     [text.startTimeLabel, formatTime(booking.startsAt, text.locale)],
-    [text.vehiclesLabel, booking.vehicleNumbers.join(', ')]
+    [text.vehiclesLabel, describeVehicles(text, booking.vehicles)]
   ];
 
   return (

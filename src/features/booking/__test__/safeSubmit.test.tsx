@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
-  fillForm, openForm, submit, vehicleInput, windowRow
+  fillForm, OTP, openForm, submit, submitAndVerify, vehicleInput, windowRow
 } from '@/features/booking/__test__/formHelpers';
 import { en } from '@/i18n/en';
 import { createTestApi, NOW, renderApp } from '@/test/renderApp';
@@ -42,14 +42,31 @@ afterEach(() => {
 });
 
 describe('safe submit', () => {
-  it('makes one booking when Book is double-clicked', async () => {
+  it('makes one booking when Book and Verify are double-clicked', async () => {
     const { user, api, createBooking } = setup();
     await openForm(user, '12:00 pm');
     await fillForm(user, ['KL01AB1234']);
     await user.dblClick(screen.getByRole('button', { name: en.submit }));
+    await user.type(await screen.findByLabelText(en.otpLabel), OTP);
+    await user.dblClick(screen.getByRole('button', { name: en.otpVerify }));
 
     expect(await screen.findByText(en.confirmationHeading)).toBeInTheDocument();
     expect(createBooking).toHaveBeenCalledOnce();
+    await expect(api.getBookings(PHONE)).resolves.toHaveLength(1);
+  });
+
+  it('makes one booking when Book is double-clicked for a verified number', async () => {
+    const { user, api, createBooking, setFailure } = setup();
+    setFailure('request lost');
+    await openForm(user, '12:00 pm');
+    await fillForm(user, ['KL01AB1234']);
+    await submitAndVerify(user);
+    await screen.findByText(en.bookingErrors.NETWORK);
+
+    setFailure('none');
+    await user.dblClick(screen.getByRole('button', { name: en.submit }));
+    expect(await screen.findByText(en.confirmationHeading)).toBeInTheDocument();
+    expect(createBooking).toHaveBeenCalledTimes(2);
     await expect(api.getBookings(PHONE)).resolves.toHaveLength(1);
   });
 
@@ -59,7 +76,7 @@ describe('safe submit', () => {
     setFailure('request lost');
     await openForm(user, '12:00 pm');
     await fillForm(user, ['KL01AB1234']);
-    await submit(user);
+    await submitAndVerify(user);
 
     expect(await screen.findByText(en.bookingErrors.NETWORK)).toBeInTheDocument();
     expect(screen.getByLabelText(en.nameLabel)).toHaveValue('Anu');
@@ -79,7 +96,7 @@ describe('safe submit', () => {
     // Books the last 3 spaces, so the window looks full because of this very booking.
     await openForm(user, '4:00 pm');
     await fillForm(user, ['KL01AB0001', 'KL01AB0002', 'KL01AB0003']);
-    await submit(user);
+    await submitAndVerify(user);
     expect(await screen.findByText(en.bookingErrors.NETWORK)).toBeInTheDocument();
     await waitFor(() => expect(windowRow('4:00 pm')).toHaveTextContent(en.windowFull));
 
@@ -96,7 +113,7 @@ describe('safe submit', () => {
     setFailure('response lost');
     await openForm(user, '12:00 pm');
     await fillForm(user, ['KL01AB1234']);
-    await submit(user);
+    await submitAndVerify(user);
     await screen.findByText(en.bookingErrors.NETWORK);
 
     setFailure('none');
@@ -115,22 +132,23 @@ describe('safe submit', () => {
     const { user, api } = app;
     await openForm(user, '12:00 pm');
     await fillForm(user, ['KL01AB0001']);
-    await submit(user);
+    await submitAndVerify(user);
     await user.click(await screen.findByRole('button', { name: en.bookAnother }));
     await fillForm(user, ['KL01AB0002']);
     await submit(user);
-    await screen.findByText('KL01AB0002');
+    await screen.findByText('KL01AB0002 (Car)');
     await expect(api.getBookings(PHONE)).resolves.toHaveLength(2);
     expect(new Set(sentKeys(app)).size).toBe(2);
   });
 
   it('names the window and offers a retry when the ground changed while sending', async () => {
-    const { user, api, network, setFailure } = setup();
+    const { user, api, network, createBooking, setFailure } = setup();
     setFailure('response lost');
     await openForm(user, '12:00 pm');
     await fillForm(user, ['KL01AB1234']);
     network.delayMs = 150;
-    await submit(user);
+    await submitAndVerify(user);
+    await waitFor(() => expect(createBooking).toHaveBeenCalledOnce());
     await user.click(screen.getByRole('radio', { name: 'Pampa' }));
 
     const failure = await screen.findByText(
@@ -149,7 +167,7 @@ describe('safe submit', () => {
     await openForm(user, '12:00 pm');
     await fillForm(user, ['KL01AB0001']);
     network.delayMs = 400;
-    await submit(user);
+    await submitAndVerify(user);
     await waitFor(() => expect(createBooking).toHaveBeenCalledOnce());
     // Only the booking is slow, so the next form can be opened before it is confirmed.
     network.delayMs = 0;

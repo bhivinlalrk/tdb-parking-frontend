@@ -43,6 +43,8 @@ export const ml: Text = {
   phoneHint: '10 അക്കം, ഉദാഹരണം: 98765 43210',
   spacesLabel: 'സ്ഥലങ്ങളുടെ എണ്ണം',
   spacesHint: (max) => `ഈ സമയത്ത് ഒരു ബുക്കിംഗിൽ പരമാവധി ${max}. ഓരോ സ്ഥലത്തിനും ഒരു വാഹനം`,
+  vehicleTypeLabel: (position) => `വാഹനം ${position} – തരം`,
+  vehicleTypes: { bike: 'ബൈക്ക്', car: 'കാർ', bus: 'ബസ്' },
   vehicleLabel: (position) => `വാഹനം ${position} – രജിസ്ട്രേഷൻ നമ്പർ`,
   vehicleHint: 'ഉദാഹരണം: KL 01 AB 1234',
   submit: 'ബുക്ക് ചെയ്യുക',
@@ -52,11 +54,20 @@ export const ml: Text = {
   selectedWindowStarted:
     'ഈ സമയം തുടങ്ങിക്കഴിഞ്ഞു. മറ്റൊരു സമയം തിരഞ്ഞെടുക്കുക. നിങ്ങൾ നൽകിയ വിവരങ്ങൾ ഇവിടെത്തന്നെയുണ്ട്.',
 
+  otpHeading: 'മൊബൈൽ നമ്പർ സ്ഥിരീകരിക്കുക',
+  otpIntro: (phone) => `${phone} എന്ന നമ്പറിനുള്ള 6 അക്ക കോഡ് നൽകുക.`,
+  otpLabel: 'സ്ഥിരീകരണ കോഡ്',
+  otpHint: 'ഡെമോ: SMS അയയ്ക്കുന്നില്ല. ഏത് 6 അക്കവും നൽകാം.',
+  otpVerify: 'സ്ഥിരീകരിച്ച് ബുക്ക് ചെയ്യുക',
+  otpVerifying: 'സ്ഥിരീകരിക്കുന്നു…',
+  otpCancel: 'തിരികെ പോകുക',
+
   validation: {
     nameRequired: 'നിങ്ങളുടെ പേര് നൽകുക.',
     nameTooLong: 'പേര് ചുരുക്കി നൽകുക.',
     phoneInvalid: '10 അക്കമുള്ള ഇന്ത്യൻ മൊബൈൽ നമ്പർ നൽകുക.',
     tooManySpaces: 'അത്രയും ഒഴിവില്ല. എണ്ണം കുറയ്ക്കുക.',
+    otpInvalid: 'കോഡിലെ 6 അക്കങ്ങൾ നൽകുക.',
     vehicleInvalid: 'രജിസ്ട്രേഷൻ നമ്പർ നൽകുക, ഉദാഹരണം: KL 01 AB 1234.',
     vehicleRepeated: 'ഈ വാഹനം ഈ ബുക്കിംഗിൽ ഇതിനകം ചേർത്തിട്ടുണ്ട്.'
   },
@@ -69,7 +80,8 @@ export const ml: Text = {
     WINDOW_FULL: 'ഈ സമയത്ത് ആവശ്യത്തിന് ഒഴിവില്ല.',
     WINDOW_STARTED: 'ഈ സമയം തുടങ്ങിക്കഴിഞ്ഞു. മറ്റൊന്ന് തിരഞ്ഞെടുക്കുക.',
     VEHICLE_ALREADY_BOOKED: 'ഇതിലൊരു വാഹനം ഈ സമയത്തേക്ക് ഇതിനകം ബുക്ക് ചെയ്തിട്ടുണ്ട്.',
-    IDEMPOTENCY_CONFLICT: 'നിങ്ങളുടെ മുൻ ശ്രമത്തിൽ ഒരു ബുക്കിംഗ് ഉണ്ടായിട്ടുണ്ട്.'
+    IDEMPOTENCY_CONFLICT: 'നിങ്ങളുടെ മുൻ ശ്രമത്തിൽ ഒരു ബുക്കിംഗ് ഉണ്ടായിട്ടുണ്ട്.',
+    PHONE_NOT_VERIFIED: 'മൊബൈൽ നമ്പർ സ്ഥിരീകരിക്കണം. കോഡ് ലഭിക്കാൻ "ബുക്ക് ചെയ്യുക" അമർത്തുക.'
   },
   bookingInProgress: (ground, date, time) =>
     `പാർക്കിംഗ് ബുക്ക് ചെയ്യുന്നു: ${ground}, ${date}, ${time}…`,
@@ -86,6 +98,10 @@ export const ml: Text = {
   startTimeLabel: 'തുടങ്ങുന്ന സമയം',
   vehiclesLabel: 'വാഹനങ്ങൾ',
   bookAnother: 'മറ്റൊന്ന് ബുക്ക് ചെയ്യുക',
+
+  crashHeading: 'എന്തോ കുഴപ്പം സംഭവിച്ചു',
+  crashAdvice: 'നിങ്ങൾ ബുക്ക് ചെയ്യുകയായിരുന്നെങ്കിൽ, വീണ്ടും ബുക്ക് ചെയ്യുന്നതിന് മുമ്പ് എന്റെ ബുക്കിംഗുകൾ നോക്കുക.',
+  startAgain: 'വീണ്ടും തുടങ്ങുക',
 
   navLabel: 'പ്രധാന മെനു',
   navBook: 'പാർക്കിംഗ് ബുക്ക് ചെയ്യുക',

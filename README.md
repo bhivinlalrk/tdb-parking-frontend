@@ -11,6 +11,7 @@ Needs Node 20 or later.
 npm install
 npm run dev        # start the app
 npm test           # run the tests once
+npm run lint       # check the code with ESLint
 npm run build      # type-check and build for production
 ```
 
@@ -21,6 +22,12 @@ React 18, TypeScript (strict), Vite, Tailwind CSS, TanStack Query, react-hook-fo
 ## The mock API
 
 It keeps its data in memory, so refreshing the page clears all bookings. Every call takes 200 to 1500 ms and 20% of them fail. Of the failed bookings and cancellations, half were saved and lost only their response. The defaults are in `src/api/mockApi.ts`.
+
+Booking asks for a code to verify the mobile number. This is a sample: no SMS is sent, any 6 digits are accepted, and this call never fails.
+
+## Checks
+
+GitHub Actions runs the lint, build and tests on every pull request and on `main`.
 
 ## Folders
 
@@ -41,3 +48,4 @@ It keeps its data in memory, so refreshing the page clears all bookings. Every c
 3. [Safe submit](https://github.com/bhivinlalrk/tdb-parking-frontend/pull/3)
 4. [My bookings and cancellation](https://github.com/bhivinlalrk/tdb-parking-frontend/pull/4)
 5. [Accessibility and Malayalam](https://github.com/bhivinlalrk/tdb-parking-frontend/pull/5)
+6. [Code quality, vehicle types, sample OTP and banner](https://github.com/bhivinlalrk/tdb-parking-frontend/pull/6)

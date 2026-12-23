@@ -1,5 +1,5 @@
 import type { BookingAttemptState } from '@/features/booking/useBookingAttempt';
-import { useGrounds } from '@/features/booking/queries';
+import { useGroundName } from '@/features/booking/useGroundName';
 import { useText } from '@/i18n/language';
 import { formatDate, formatTime } from '@/lib/format';
 
@@ -13,13 +13,13 @@ interface BookingAnnouncerProps {
  */
 const BookingAnnouncer = ({ bookingAttempt }: BookingAnnouncerProps) => {
   const text = useText();
-  const { data: grounds } = useGrounds();
+  const groundName = useGroundName();
   const { attempt, isPending, error, result } = bookingAttempt;
 
   const announcement = () => {
     if (!attempt) return '';
     const describe = (groundId: string, startsAt: string) => [
-      text.groundNames[groundId] ?? grounds?.find(({ id }) => id === groundId)?.name ?? groundId,
+      groundName(groundId),
       formatDate(startsAt, text.locale),
       formatTime(startsAt, text.locale)
     ] as const;

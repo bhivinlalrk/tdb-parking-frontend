@@ -1,6 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { ApiError } from '@/api/errors';
+import { OTP } from '@/features/booking/__test__/formHelpers';
 import { en } from '@/i18n/en';
 import { ml } from '@/i18n/ml';
 import { createTestApi, NOW, renderApp } from '@/test/renderApp';
@@ -47,15 +48,21 @@ describe('keyboard and screen reader', () => {
     await user.tab();
     expect(screen.getByLabelText(en.spacesLabel)).toHaveFocus();
     await user.tab();
+    expect(screen.getByRole('radio', { name: 'Car' })).toHaveFocus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('radio', { name: 'Bus' })).toBeChecked();
+    await user.tab();
     await user.keyboard('KL01AB1234');
     await user.tab();
     expect(screen.getByRole('button', { name: en.submit })).toHaveFocus();
     await user.keyboard('{Enter}');
+    await tabTo(user, await screen.findByLabelText(en.otpLabel));
+    await user.keyboard(`${OTP}{Enter}`);
 
     expect(await screen.findByRole('heading', { name: en.confirmationHeading })).toHaveFocus();
-    expect(announced()).toBe(
+    await waitFor(() => expect(announced()).toBe(
       en.bookingAnnouncement('TDB-0001', 'Pampa', 'Thu, 24 Dec', '4:00 pm')
-    );
+    ));
   });
 
   it('announces a failure and keeps focus on the Book button', async () => {
@@ -67,6 +74,7 @@ describe('keyboard and screen reader', () => {
     await user.type(screen.getByLabelText(en.nameLabel), 'Anu');
     await user.type(screen.getByLabelText(en.phoneLabel), '9876543210');
     await user.type(screen.getByLabelText(en.vehicleLabel(1)), 'KL01AB1234{Enter}');
+    await user.type(await screen.findByLabelText(en.otpLabel), `${OTP}{Enter}`);
     await waitFor(() => expect(announced()).toContain(en.bookingErrors.NETWORK));
 
     await tabTo(user, screen.getByRole('button', { name: en.submit }));

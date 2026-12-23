@@ -4,6 +4,7 @@ import { useApi } from '@/api/ApiContext';
 import { ApiError, type ApiErrorCode } from '@/api/errors';
 import type { Booking, BookingRequest, Ground, ParkingWindow } from '@/api/types';
 import { createId } from '@/lib/createId';
+import { normalisePhone } from '@/lib/phone';
 
 /** What is being booked, kept with the request so that a late result can name it. */
 export interface BookingAttempt {
@@ -31,6 +32,8 @@ export const useBookingAttempt = () => {
   const [result, setResult] = useState<BookingResult>();
   /** An attempt that may have been saved, because its response never came. */
   const [unconfirmed, setUnconfirmed] = useState<BookingAttempt>();
+  /** Kept until the page is refreshed, so that a retry doesn't ask for another code. */
+  const [verified, setVerified] = useState<{ phone: string | null; otpToken: string }>();
   // A ref changes at once. A disabled button only does so after the next render, which is
   // too late for a fast second tap.
   const isSending = useRef(false);
@@ -54,6 +57,7 @@ export const useBookingAttempt = () => {
     retry: false,
     onSuccess: (booking) => finish(booking, false),
     onError: (error, attempt) => {
+      if (errorCode(error) === 'PHONE_NOT_VERIFIED') setVerified(undefined);
       if (error instanceof ApiError && error.booking) finish(error.booking, true);
       // Any other answer from the server means that nothing was saved under this key.
       else setUnconfirmed(errorCode(error) === 'NETWORK' ? attempt : undefined);
@@ -75,6 +79,11 @@ export const useBookingAttempt = () => {
 
   return {
     book,
+    /** Undefined if this phone number still has to be verified. */
+    otpTokenFor: (phone: string) =>
+      (verified?.phone === normalisePhone(phone) ? verified.otpToken : undefined),
+    setVerified: (phone: string, otpToken: string) =>
+      setVerified({ phone: normalisePhone(phone), otpToken }),
     isPending: mutation.isPending,
     /** The attempt being sent, or the last one sent. */
     attempt: mutation.variables,

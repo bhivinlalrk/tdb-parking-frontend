@@ -1,5 +1,6 @@
 import BookingCard from '@/features/booking/components/BookingCard';
-import { useBookings, useGrounds } from '@/features/booking/queries';
+import { useBookings } from '@/features/booking/queries';
+import { useGroundName } from '@/features/booking/useGroundName';
 import ErrorMessage from '@/features/shared/ErrorMessage';
 import Loading from '@/features/shared/Loading';
 import { useText } from '@/i18n/language';
@@ -11,9 +12,9 @@ interface BookingListProps {
 
 const BookingList = ({ phone }: BookingListProps) => {
   const text = useText();
+  const groundName = useGroundName();
   const now = useNow();
   const { data: bookings, isPending, isError, refetch } = useBookings(phone);
-  const { data: grounds } = useGrounds();
 
   if (isPending) return <Loading label={text.bookingsLoading} />;
 
@@ -38,12 +39,7 @@ const BookingList = ({ phone }: BookingListProps) => {
               <BookingCard
                 key={booking.id}
                 booking={booking}
-                // The bookings are still useful if the ground names fail to load.
-                groundName={
-                  text.groundNames[booking.groundId]
-                  ?? grounds?.find(({ id }) => id === booking.groundId)?.name
-                  ?? booking.groundId
-                }
+                groundName={groundName(booking.groundId)}
                 now={now}
               />
             ))}
