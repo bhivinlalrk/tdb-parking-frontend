@@ -1,5 +1,63 @@
 // All interface text lives in src/i18n so it can be translated in one place.
 export const en = {
+  locale: 'en-IN',
   appTitle: 'Pilgrim Parking',
-  appSubtitle: 'Book vehicle parking at the base camps'
+  appSubtitle: 'Book vehicle parking at the base camps',
+  retry: 'Try again',
+
+  groundLabel: 'Parking ground',
+  groundsLoading: 'Loading parking grounds…',
+  groundsError: 'We couldn’t load the parking grounds.',
+  groundsEmpty: 'No parking grounds are open right now.',
+  dateLabel: 'Date',
+
+  windowsHeading: (ground: string, date: string) => `${ground}, ${date}`,
+  timesNote: 'All times are in Indian Standard Time.',
+  windowsLoading: 'Loading parking windows…',
+  windowsError: 'We couldn’t load the parking windows.',
+  windowsOutdated: 'We couldn’t refresh the parking windows. The spaces shown may be out of date.',
+  windowsEmpty: 'There are no parking windows on this date. Please choose another date.',
+  spacesLeft: (remaining: number, capacity: number) => `${remaining} of ${capacity} spaces left`,
+  windowFull: 'Full',
+  windowStarted: 'Already started',
+  windowsUpdating: 'Updating spaces…',
+  selectWindow: 'Select',
+  selectWindowAt: (time: string) => `Select ${time}`,
+
+  formHeading: (time: string) => `Book parking for ${time}`,
+  nameLabel: 'Name',
+  phoneLabel: 'Mobile number',
+  phoneHint: '10 digits, for example 98765 43210',
+  spacesLabel: 'Number of spaces',
+  spacesHint: (max: number) => `Up to ${max} per booking in this window, one vehicle per space`,
+  vehicleLabel: (position: number) => `Vehicle ${position} registration number`,
+  vehicleHint: 'For example KL 01 AB 1234',
+  submit: 'Book',
+  submitting: 'Booking…',
+  selectedWindowFull: 'This window is now full. Choose another one. Your details are kept.',
+  selectedWindowStarted: 'This window has now started. Choose another one. Your details are kept.',
+
+  validation: {
+    nameRequired: 'Enter your name.',
+    nameTooLong: 'Enter a shorter name.',
+    phoneInvalid: 'Enter a 10-digit Indian mobile number.',
+    tooManySpaces: 'There aren’t that many spaces left. Choose fewer.',
+    vehicleInvalid: 'Enter a registration number such as KL 01 AB 1234.',
+    vehicleRepeated: 'This vehicle is already in the booking.'
+  },
+
+  bookingErrors: {
+    NETWORK: 'We couldn’t complete your booking. Please try again.',
+    INVALID_INPUT: 'Some details weren’t accepted. Check them and try again.',
+    NOT_FOUND: 'This window is no longer available. Choose another one.',
+    WINDOW_FULL: 'There aren’t enough spaces left in this window.',
+    WINDOW_STARTED: 'This window has already started. Choose another one.',
+    VEHICLE_ALREADY_BOOKED: 'One of these vehicles is already booked in this window.'
+  },
+
+  confirmationHeading: 'Booking confirmed',
+  bookingId: 'Booking number',
+  startTimeLabel: 'Start time',
+  vehiclesLabel: 'Vehicles',
+  bookAnother: 'Book another'
 };

@@ -1,3 +1,4 @@
+import BookingPage from '@/features/booking/BookingPage';
 import { en } from '@/i18n/en';
 
 const App = () => (
@@ -6,7 +7,9 @@ const App = () => (
       <h1 className="text-2xl font-bold">{en.appTitle}</h1>
       <p className="mt-1 text-stone-600">{en.appSubtitle}</p>
     </header>
-    <main className="mt-6" />
+    <main className="mt-6">
+      <BookingPage />
+    </main>
   </div>
 );
 

@@ -10,6 +10,8 @@ export default defineConfig({
   },
   test: {
     globals: true,
+    // Not India, so a time shown in the device's time zone fails the tests.
+    env: { TZ: 'America/New_York' },
     environment: 'jsdom',
     setupFiles: ['src/test/setup.ts'],
     restoreMocks: true,
