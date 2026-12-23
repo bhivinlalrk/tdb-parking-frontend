@@ -2,6 +2,7 @@ import BookingConfirmation from '@/features/booking/components/BookingConfirmati
 import WindowSection from '@/features/booking/components/WindowSection';
 import { useGrounds } from '@/features/booking/queries';
 import type { BookingAttemptState } from '@/features/booking/useBookingAttempt';
+import { useGroundName } from '@/features/booking/useGroundName';
 import { useSelection } from '@/features/booking/useSelection';
 import Card from '@/features/shared/Card';
 import ChoiceGroup from '@/features/shared/ChoiceGroup';
@@ -17,6 +18,7 @@ interface BookingPageProps {
 
 const BookingPage = ({ bookingAttempt }: BookingPageProps) => {
   const text = useText();
+  const groundName = useGroundName();
   const now = useNow();
   const { data: grounds, isPending, refetch } = useGrounds();
   const {
@@ -35,7 +37,7 @@ const BookingPage = ({ bookingAttempt }: BookingPageProps) => {
     <div className="space-y-6">
       {(isGroundUnavailable || isDateUnavailable) && (
         <div role="status" className="rounded-xl border border-amber-600 bg-amber-50 p-4">
-          {isGroundUnavailable && <p>{text.groundUnavailable(text.groundNames[ground.id] ?? ground.name)}</p>}
+          {isGroundUnavailable && <p>{text.groundUnavailable(groundName(ground.id))}</p>}
           {isDateUnavailable && <p>{text.dateUnavailable(formatDate(date, text.locale))}</p>}
         </div>
       )}
@@ -43,9 +45,7 @@ const BookingPage = ({ bookingAttempt }: BookingPageProps) => {
         <div className="space-y-6">
           <ChoiceGroup
             label={text.groundLabel}
-            choices={grounds.map(({ id, name }) => ({
-              value: id, label: text.groundNames[id] ?? name
-            }))}
+            choices={grounds.map(({ id }) => ({ value: id, label: groundName(id) }))}
             value={ground.id}
             onChange={(groundId) => select(groundId, date)}
             columns="grid-cols-3"
@@ -70,11 +70,7 @@ const BookingPage = ({ bookingAttempt }: BookingPageProps) => {
       {result && (
         <BookingConfirmation
           result={result}
-          groundName={
-            text.groundNames[result.booking.groundId]
-              ?? grounds.find(({ id }) => id === result.booking.groundId)?.name
-              ?? ''
-          }
+          groundName={groundName(result.booking.groundId)}
           onClose={clearResult}
         />
       )}

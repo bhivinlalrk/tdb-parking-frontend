@@ -6,6 +6,7 @@ import ShareButton from '@/features/booking/components/ShareButton';
 import WindowItem from '@/features/booking/components/WindowItem';
 import { useWindows } from '@/features/booking/queries';
 import type { BookingAttemptState } from '@/features/booking/useBookingAttempt';
+import { useGroundName } from '@/features/booking/useGroundName';
 import { selectionLink } from '@/features/booking/useSelection';
 import ErrorMessage from '@/features/shared/ErrorMessage';
 import Loading from '@/features/shared/Loading';
@@ -22,6 +23,7 @@ interface WindowSectionProps {
 /** One ground's windows on one date, and the form to book the selected one. */
 const WindowSection = ({ ground, date, now, bookingAttempt }: WindowSectionProps) => {
   const text = useText();
+  const groundName = useGroundName();
   const { data: windows, isPending, isFetching, isError, refetch } = useWindows(ground.id, date);
   const [selectedId, setSelectedId] = useState<string>();
   const { result, attempt, clearResult } = bookingAttempt;
@@ -31,9 +33,7 @@ const WindowSection = ({ ground, date, now, bookingAttempt }: WindowSectionProps
     && (result.isFromEarlierAttempt || result.booking.windowId === selectedId);
   const selectedWindow = isDone ? undefined : windows?.find(({ id }) => id === selectedId);
 
-  const heading = text.windowsHeading(
-    text.groundNames[ground.id] ?? ground.name, formatDate(date, text.locale)
-  );
+  const heading = text.windowsHeading(groundName(ground.id), formatDate(date, text.locale));
 
   const handleSelect = (windowId: string) => {
     setSelectedId(windowId);
