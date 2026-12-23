@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import LanguageSwitch from '@/app/LanguageSwitch';
 import NavLink from '@/app/NavLink';
+import TempleBanner from '@/app/TempleBanner';
 import BookingPage from '@/features/booking/BookingPage';
 import BookingAnnouncer from '@/features/booking/components/BookingAnnouncer';
 import MyBookingsPage from '@/features/booking/MyBookingsPage';
@@ -23,8 +24,9 @@ const App = () => {
 
   return (
     <div className="min-h-screen">
-      <header className="bg-linear-to-r from-orange-950 via-orange-900 to-orange-800 text-white">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-8 gap-y-5 px-4 pt-8 pb-16 sm:pt-10 sm:pb-20">
+      <header className="relative overflow-hidden bg-linear-to-r from-orange-950 via-orange-900 to-orange-800 text-white">
+        <TempleBanner />
+        <div className="relative mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-8 gap-y-5 px-4 pt-8 pb-40 sm:pt-10 sm:pb-44">
           <div>
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{text.appTitle}</h1>
             <p className="mt-2 text-orange-100 sm:text-lg">{text.appSubtitle}</p>
@@ -52,7 +54,7 @@ const App = () => {
       </header>
       <BookingAnnouncer bookingAttempt={bookingAttempt} />
       {/* Pulled up so that the first card overlaps the header. */}
-      <main className="mx-auto -mt-10 max-w-5xl px-4 pb-12">
+      <main className="relative mx-auto -mt-10 max-w-5xl px-4 pb-12">
         {isMyBookings ? <MyBookingsPage /> : <BookingPage bookingAttempt={bookingAttempt} />}
       </main>
     </div>
