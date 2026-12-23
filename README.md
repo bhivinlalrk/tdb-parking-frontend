@@ -18,16 +18,26 @@ npm run build      # type-check and build for production
 
 React 18, TypeScript (strict), Vite, Tailwind CSS, TanStack Query, react-hook-form with yup, Vitest and React Testing Library.
 
+## The mock API
+
+It keeps its data in memory, so refreshing the page clears all bookings. Every call takes 200 to 1500 ms and 20% of them fail. Of the failed bookings and cancellations, half were saved and lost only their response. The defaults are in `src/api/mockApi.ts`.
+
 ## Folders
 
 | Folder | Contents |
 | --- | --- |
-| `src/app/` | App shell and global styles |
-| `src/i18n/` | All interface text |
+| `src/api/` | Mock API, its types, error codes and seed data |
+| `src/app/` | App shell, navigation, language switch and global styles |
+| `src/features/booking/` | Booking and My bookings pages |
+| `src/features/shared/` | Buttons, fields, dialog and messages used by both pages |
+| `src/i18n/` | All interface text, in English and Malayalam |
+| `src/lib/` | Helpers for Indian time, formatting, phone and vehicle numbers |
 | `src/test/` | Test setup |
-
-`src/api/` (mock API), `src/features/` (UI) and `src/lib/` (helpers) arrive with P1.
 
 ## Pull requests
 
-Links to the five PRs are added in the P5 PR.
+1. [Window list and booking form](https://github.com/bhivinlalrk/tdb-parking-frontend/pull/1)
+2. [Shareable filters](https://github.com/bhivinlalrk/tdb-parking-frontend/pull/2)
+3. [Safe submit](https://github.com/bhivinlalrk/tdb-parking-frontend/pull/3)
+4. [My bookings and cancellation](https://github.com/bhivinlalrk/tdb-parking-frontend/pull/4)
+5. [Accessibility and Malayalam](https://github.com/bhivinlalrk/tdb-parking-frontend/pull/5)
