@@ -1,33 +1,12 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
-import userEvent, { type UserEvent } from '@testing-library/user-event';
+import userEvent from '@testing-library/user-event';
 import { ApiError } from '@/api/errors';
 import type { ParkingApi } from '@/api/types';
+import {
+  fillForm, openForm, submit, vehicleInput, windowRow
+} from '@/features/booking/__test__/formHelpers';
 import { en } from '@/i18n/en';
 import { createTestApi, NOW, renderApp } from '@/test/renderApp';
-
-const windowRow = (time: string) => {
-  const row = screen.getAllByRole('listitem').find(({ textContent }) => textContent?.startsWith(time));
-  if (!row) throw new Error(`No window at ${time}`);
-  return row;
-};
-
-const openForm = async (user: UserEvent, time: string) => {
-  await user.click(await screen.findByRole('button', { name: en.selectWindowAt(time) }));
-};
-
-const vehicleInput = (position: number) =>
-  screen.getByRole('textbox', { name: en.vehicleLabel(position) });
-
-const fillForm = async (user: UserEvent, vehicles: string[]) => {
-  await user.type(screen.getByLabelText(en.nameLabel), 'Anu');
-  await user.type(screen.getByLabelText(en.phoneLabel), '+91 98765 43210');
-  await user.selectOptions(screen.getByLabelText(en.spacesLabel), String(vehicles.length));
-  for (const [index, vehicle] of vehicles.entries()) {
-    await user.type(vehicleInput(index + 1), vehicle);
-  }
-};
-
-const submit = (user: UserEvent) => user.click(screen.getByRole('button', { name: en.submit }));
 
 const setup = (overrides: Partial<ParkingApi> = {}) => {
   const api = createTestApi();
@@ -70,6 +49,18 @@ describe('booking form', () => {
     expect(options()).toHaveLength(5);
   });
 
+  it('sends only the chosen spaces, but keeps the other vehicle numbers', async () => {
+    const { user, createBooking } = setup();
+    await openForm(user, '12:00 pm');
+    await fillForm(user, ['KL01AB0001', 'KL01AB0002', 'KL01AB0003']);
+    await user.selectOptions(screen.getByLabelText(en.spacesLabel), '1');
+    await user.selectOptions(screen.getByLabelText(en.spacesLabel), '2');
+    expect(vehicleInput(2)).toHaveValue('KL01AB0002');
+    await submit(user);
+    await screen.findByText(en.confirmationHeading);
+    expect(createBooking.mock.calls[0]?.[0].vehicleNumbers).toEqual(['KL01AB0001', 'KL01AB0002']);
+  });
+
   it('cannot select a window that is full or has started', async () => {
     const { user } = setup();
     expect(await screen.findAllByRole('button', { name: /^Select/ })).toHaveLength(3);
@@ -92,6 +83,11 @@ describe('booking form', () => {
     await submit(user);
     expect(vehicleInput(2)).toHaveAccessibleDescription(en.validation.vehicleRepeated);
     expect(createBooking).not.toHaveBeenCalled();
+
+    // Correcting the first of the two also clears the error on the second.
+    await user.clear(vehicleInput(1));
+    await user.type(vehicleInput(1), 'KL01AB9999');
+    expect(vehicleInput(2)).toHaveAccessibleDescription(en.vehicleHint);
   });
 
   it('keeps the details and closes the form to booking when the window starts', async () => {
@@ -113,7 +109,11 @@ describe('booking form', () => {
     await fillForm(user, ['KL01AB0001', 'KL01AB0002', 'KL01AB0003']);
     const { id: windowId = '' } = (await api.getWindows('nilakkal', '2026-12-23'))[4] ?? {};
     await api.createBooking({
-      windowId, name: 'Biju', phone: '9876500000', vehicleNumbers: ['KL02CD0001']
+      windowId,
+      name: 'Biju',
+      phone: '9876500000',
+      vehicleNumbers: ['KL02CD0001'],
+      idempotencyKey: 'biju'
     });
 
     await submit(user);

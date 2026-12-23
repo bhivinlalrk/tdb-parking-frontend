@@ -1,9 +1,10 @@
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { yupResolver } from '@hookform/resolvers/yup';
+import { useEffect, useRef } from 'react';
+import { useForm } from 'react-hook-form';
 import { MAX_SPACES_PER_BOOKING } from '@/api/constants';
-import { ApiError } from '@/api/errors';
-import type { Booking, ParkingWindow } from '@/api/types';
-import { useCreateBooking } from '@/features/booking/queries';
-import { hasErrors, validateBooking, type ValidationCode } from '@/features/booking/validation';
+import type { Ground, ParkingWindow } from '@/api/types';
+import { bookingSchema, type BookingValues, errorText } from '@/features/booking/formSchema';
+import type { BookingAttemptState } from '@/features/booking/useBookingAttempt';
 import { getWindowStatus } from '@/features/booking/windowStatus';
 import Button from '@/features/shared/Button';
 import Field from '@/features/shared/Field';
@@ -11,130 +12,125 @@ import { en } from '@/i18n/en';
 import { formatTime } from '@/lib/format';
 
 interface BookingFormProps {
+  ground: Ground;
   /** Can change while the form is open. The values typed so far are kept. */
   window: ParkingWindow;
   now: number;
-  onBooked: (booking: Booking) => void;
+  bookingAttempt: BookingAttemptState;
 }
 
-const errorText = (code: ValidationCode | undefined) => code && en.validation[code];
-
-const BookingForm = ({ window, now, onBooked }: BookingFormProps) => {
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [spaces, setSpaces] = useState(1);
-  // Always full length, so choosing fewer spaces and then more again loses nothing.
-  const [vehicles, setVehicles] = useState(() => Array<string>(MAX_SPACES_PER_BOOKING).fill(''));
-  const [hasTriedToSubmit, setHasTriedToSubmit] = useState(false);
-  const booking = useCreateBooking(onBooked);
+const BookingForm = ({ ground, window, now, bookingAttempt }: BookingFormProps) => {
+  // Nothing is marked wrong until the first attempt. After that, errors clear as they are fixed.
+  const { register, handleSubmit, watch, formState: { errors } } = useForm({
+    resolver: yupResolver(bookingSchema),
+    defaultValues: {
+      name: '',
+      phone: '',
+      spaces: 1,
+      // Always full length, so choosing fewer spaces and then more again loses nothing.
+      vehicles: Array<string>(MAX_SPACES_PER_BOOKING).fill('')
+    }
+  });
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   // The form opens below the list, so bring the pilgrim to it.
   useEffect(() => headingRef.current?.focus(), [window.id]);
 
   const status = getWindowStatus(window, now);
-  const maxSpaces = Math.min(MAX_SPACES_PER_BOOKING, window.remaining);
-  const values = { name, phone, vehicleNumbers: vehicles.slice(0, spaces) };
-  const errors = validateBooking(values, maxSpaces);
-  // Nothing is marked wrong until the first attempt. After that, errors clear as they are fixed.
-  const shownErrors = hasTriedToSubmit ? errors : undefined;
+  const spaces = watch('spaces');
+  const { isPending, attempt, error, unconfirmed } = bookingAttempt;
+  // This booking may already hold its spaces. The window can then look full because of it,
+  // so a retry is always allowed, and the server decides.
+  const isUnconfirmed = unconfirmed?.window.id === window.id;
+  const canBook = status === 'open' || isUnconfirmed;
+  const maxSpaces = Math.min(
+    MAX_SPACES_PER_BOOKING,
+    isUnconfirmed ? Math.max(window.remaining, spaces) : window.remaining
+  );
+  // Not in the schema, because it depends on the window, which can change at any time.
+  const hasTooManySpaces = status === 'open' && spaces > maxSpaces;
 
-  const setVehicle = (position: number, value: string) =>
-    setVehicles((current) => current.map((old, index) => (index === position ? value : old)));
-
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setHasTriedToSubmit(true);
-    if (hasErrors(errors) || status !== 'open' || booking.isPending) return;
-    booking.mutate({ windowId: window.id, ...values });
+  const onSubmit = ({ name, phone, vehicles }: BookingValues) => {
+    if (!canBook || hasTooManySpaces) return;
+    bookingAttempt.book({ ground, window, details: { name, phone, vehicleNumbers: vehicles } });
   };
 
   const problem = () => {
+    if (error && attempt?.window.id === window.id && canBook) return en.bookingErrors[error];
+    if (isUnconfirmed) return undefined;
     if (status === 'started') return en.selectedWindowStarted;
-    if (status === 'full') return en.selectedWindowFull;
-    // An error from a window chosen earlier says nothing about this one.
-    if (!booking.error || booking.variables?.windowId !== window.id) return undefined;
-    return en.bookingErrors[booking.error instanceof ApiError ? booking.error.code : 'NETWORK'];
+    return status === 'full' ? en.selectedWindowFull : undefined;
   };
   const problemText = problem();
 
   return (
     <form
       noValidate
-      onSubmit={handleSubmit}
+      onSubmit={(event) => { void handleSubmit(onSubmit)(event); }}
       aria-labelledby="booking-heading"
-      className="space-y-4 rounded-md border border-stone-300 bg-white p-4"
+      className="space-y-5 rounded-2xl border border-stone-200 border-t-4 border-t-orange-800 bg-white p-4 shadow-sm sm:p-6"
     >
-      <h3 id="booking-heading" ref={headingRef} tabIndex={-1} className="text-lg font-semibold">
+      <h3 id="booking-heading" ref={headingRef} tabIndex={-1} className="text-xl font-bold">
         {en.formHeading(formatTime(window.startsAt, en.locale))}
       </h3>
-      <Field label={en.nameLabel} error={errorText(shownErrors?.name)}>
-        {(control) => (
-          <input
-            {...control}
-            autoComplete="name"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
-        )}
-      </Field>
-      <Field label={en.phoneLabel} hint={en.phoneHint} error={errorText(shownErrors?.phone)}>
-        {(control) => (
-          <input
-            {...control}
-            type="tel"
-            autoComplete="tel"
-            value={phone}
-            onChange={(event) => setPhone(event.target.value)}
-          />
-        )}
-      </Field>
-      <Field
-        label={en.spacesLabel}
-        hint={en.spacesHint(maxSpaces)}
-        // Shown at once, because spaces can run out after the number was chosen.
-        error={status === 'full' ? undefined : errorText(errors.spaces)}
-      >
-        {(control) => (
-          <select
-            {...control}
-            value={spaces}
-            onChange={(event) => setSpaces(Number(event.target.value))}
-          >
-            {Array.from({ length: Math.max(maxSpaces, spaces) }, (_, index) => index + 1).map(
-              (count) => (
-                <option key={count} value={count} disabled={count > maxSpaces}>{count}</option>
-              )
-            )}
-          </select>
-        )}
-      </Field>
-      {values.vehicleNumbers.map((vehicle, index) => (
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field label={en.nameLabel} error={errorText(errors.name?.message)}>
+          {(control) => <input {...control} autoComplete="name" {...register('name')} />}
+        </Field>
         <Field
-          // The position is the identity here: space 1, space 2 and so on.
-          key={index}
-          label={en.vehicleLabel(index + 1)}
-          hint={en.vehicleHint}
-          error={errorText(shownErrors?.vehicles[index])}
+          label={en.phoneLabel}
+          hint={en.phoneHint}
+          error={errorText(errors.phone?.message)}
         >
           {(control) => (
-            <input
-              {...control}
-              autoComplete="off"
-              autoCapitalize="characters"
-              value={vehicle}
-              onChange={(event) => setVehicle(index, event.target.value)}
-            />
+            <input {...control} type="tel" autoComplete="tel" {...register('phone')} />
           )}
         </Field>
-      ))}
+        <Field
+          label={en.spacesLabel}
+          hint={en.spacesHint(maxSpaces)}
+          error={hasTooManySpaces ? en.validation.tooManySpaces : undefined}
+        >
+          {(control) => (
+            <select
+              {...control}
+              {...register('spaces', { valueAsNumber: true, deps: ['vehicles'] })}
+            >
+              {Array.from({ length: Math.max(maxSpaces, spaces) }, (_, index) => index + 1).map(
+                (count) => (
+                  <option key={count} value={count} disabled={count > maxSpaces}>{count}</option>
+                )
+              )}
+            </select>
+          )}
+        </Field>
+        {Array.from({ length: spaces }, (_, index) => (
+          <Field
+            // The position is the identity here: space 1, space 2 and so on.
+            key={index}
+            label={en.vehicleLabel(index + 1)}
+            hint={en.vehicleHint}
+            error={errorText(errors.vehicles?.[index]?.message)}
+          >
+            {(control) => (
+              <input
+                {...control}
+                autoComplete="off"
+                autoCapitalize="characters"
+                // Changing one vehicle can fix or cause a repeat in another, so check them all.
+                {...register(`vehicles.${index}`, { deps: ['vehicles'] })}
+              />
+            )}
+          </Field>
+        ))}
+      </div>
       {problemText && (
-        <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-red-900">
+        <p role="alert" className="rounded-xl border border-red-300 bg-red-50 p-4 text-red-900">
           {problemText}
         </p>
       )}
-      <Button type="submit" disabled={booking.isPending || status !== 'open'}>
-        {booking.isPending ? en.submitting : en.submit}
+      <Button type="submit" disabled={isPending || !canBook}>
+        {isPending ? en.submitting : en.submit}
       </Button>
     </form>
   );

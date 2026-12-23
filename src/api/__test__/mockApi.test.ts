@@ -17,11 +17,15 @@ const FULL_WINDOW = `nilakkal_${TOMORROW}_04:00`;
 const setup = (overrides: Partial<MockApiConfig> = {}) =>
   createMockApi({ delayMs: () => 0, failureRate: () => 0, now: () => NOW, ...overrides });
 
+let keyCount = 0;
+const newKey = () => `key-${++keyCount}`;
+
 const request = (overrides: Partial<BookingRequest> = {}): BookingRequest => ({
   windowId: OPEN_WINDOW,
   name: 'Anu',
   phone: '9876543210',
   vehicleNumbers: ['KL01AB1234'],
+  idempotencyKey: newKey(),
   ...overrides
 });
 
@@ -98,6 +102,27 @@ describe('createBooking', () => {
     await api.createBooking(request());
     await expect(api.createBooking(request({ vehicleNumbers: ['kl-01-ab-1234'] })))
       .rejects.toMatchObject({ code: 'VEHICLE_ALREADY_BOOKED' });
+  });
+});
+
+describe('idempotency key', () => {
+  it('returns the original booking for a repeated request', async () => {
+    const api = setup();
+    const repeated = request({ vehicleNumbers: THREE_VEHICLES });
+    const [first, second] = await Promise.all([
+      api.createBooking(repeated), api.createBooking(repeated)
+    ]);
+    expect(second).toEqual(first);
+    expect(await remainingIn(api, OPEN_WINDOW)).toBe(22);
+  });
+
+  it('refuses different details with the same key, and says what was booked', async () => {
+    const api = setup();
+    const original = request();
+    const booking = await api.createBooking(original);
+    await expect(api.createBooking({ ...original, vehicleNumbers: ['KL01AB9999'] }))
+      .rejects.toMatchObject({ code: 'IDEMPOTENCY_CONFLICT', booking });
+    expect(await remainingIn(api, OPEN_WINDOW)).toBe(24);
   });
 });
 

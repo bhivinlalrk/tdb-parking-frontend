@@ -16,7 +16,7 @@ npm run build      # type-check and build for production
 
 ## Stack
 
-React 18, TypeScript (strict), Vite, Tailwind CSS, TanStack Query, Vitest and React Testing Library.
+React 18, TypeScript (strict), Vite, Tailwind CSS, TanStack Query, react-hook-form with yup, Vitest and React Testing Library.
 
 ## Folders
 

@@ -26,7 +26,7 @@ const MAX_DELAY_MS = 1500;
 const defaultConfig: MockApiConfig = {
   delayMs: () => MIN_DELAY_MS + Math.random() * (MAX_DELAY_MS - MIN_DELAY_MS),
   failureRate: () => 0.2,
-  lostResponseShare: () => 0,
+  lostResponseShare: () => 0.5,
   // Looked up on each call, so that a test's fake clock also applies to the server.
   now: () => Date.now(),
   random: Math.random
@@ -53,12 +53,22 @@ const parseRequest = (request: BookingRequest) => {
   return { name, phone, vehicleNumbers };
 };
 
+const isSameBooking = (
+  booking: Booking, windowId: string, details: ReturnType<typeof parseRequest>
+): boolean =>
+  booking.windowId === windowId
+  && booking.name === details.name
+  && booking.phone === details.phone
+  && booking.vehicleNumbers.join() === details.vehicleNumbers.join();
+
 /** An in-memory server. Its data lasts until the page is refreshed. */
 export const createMockApi = (overrides: Partial<MockApiConfig> = {}): ParkingApi => {
   const config = { ...defaultConfig, ...overrides };
   const grounds = seedGrounds();
   const windows = seedWindows(grounds, config.now());
   const bookings: Booking[] = [];
+  /** The booking made with each idempotency key. */
+  const bookingsByKey = new Map<string, Booking>();
 
   const findWindow = (id: string): ParkingWindow => {
     const found = windows.find((window) => window.id === id);
@@ -103,6 +113,15 @@ export const createMockApi = (overrides: Partial<MockApiConfig> = {}): ParkingAp
     createBooking: (request) => respond(() => {
       const details = parseRequest(request);
       const window = findWindow(request.windowId);
+
+      // Before the other checks: a booking that was made stays made, even if its window has
+      // since filled up or started.
+      const earlier = bookingsByKey.get(request.idempotencyKey);
+      if (earlier) {
+        if (isSameBooking(earlier, window.id, details)) return earlier;
+        throw new ApiError('IDEMPOTENCY_CONFLICT', structuredClone(earlier));
+      }
+
       if (hasStarted(window.startsAt, config.now())) throw new ApiError('WINDOW_STARTED');
 
       const alreadyBooked = bookings
@@ -123,6 +142,7 @@ export const createMockApi = (overrides: Partial<MockApiConfig> = {}): ParkingAp
       };
       window.remaining -= details.vehicleNumbers.length;
       bookings.push(booking);
+      bookingsByKey.set(request.idempotencyKey, booking);
       return booking;
     }, true),
 
