@@ -5,7 +5,7 @@ import { MAX_SPACES_PER_BOOKING } from '@/api/constants';
 import type { Ground, ParkingWindow } from '@/api/types';
 import { bookingSchema, type BookingValues, errorText } from '@/features/booking/formSchema';
 import type { BookingAttemptState } from '@/features/booking/useBookingAttempt';
-import { getWindowStatus } from '@/features/booking/windowStatus';
+import { useBookingRules } from '@/features/booking/useBookingRules';
 import Button from '@/features/shared/Button';
 import Field from '@/features/shared/Field';
 import { useText } from '@/i18n/language';
@@ -37,35 +37,17 @@ const BookingForm = ({ ground, window, now, bookingAttempt }: BookingFormProps) 
   // The form opens below the list, so bring the pilgrim to it.
   useEffect(() => headingRef.current?.focus(), [window.id]);
 
-  const status = getWindowStatus(window, now);
   const spaces = watch('spaces');
-  const { isPending, attempt, error, unconfirmed } = bookingAttempt;
-  // This booking may already hold its spaces. The window can then look full because of it,
-  // so a retry is always allowed, and the server decides.
-  const isUnconfirmed = unconfirmed?.window.id === window.id;
-  const canBook = status === 'open' || isUnconfirmed;
-  const maxSpaces = Math.min(
-    MAX_SPACES_PER_BOOKING,
-    isUnconfirmed ? Math.max(window.remaining, spaces) : window.remaining
-  );
-  // Not in the schema, because it depends on the window, which can change at any time.
-  const hasTooManySpaces = status === 'open' && spaces > maxSpaces;
+  const {
+    canBook, maxSpaces, hasTooManySpaces, bookingError, windowProblem
+  } = useBookingRules({ window, now, spaces, bookingAttempt });
+  const problemText = bookingError ?? windowProblem;
 
   const onSubmit = ({ name, phone, vehicles }: BookingValues) => {
     if (hasTooManySpaces) setFocus('spaces');
     if (!canBook || hasTooManySpaces) return;
     bookingAttempt.book({ ground, window, details: { name, phone, vehicleNumbers: vehicles } });
   };
-
-  const bookingError = error && attempt?.window.id === window.id && canBook
-    ? text.bookingErrors[error]
-    : undefined;
-  const windowProblem = () => {
-    if (isUnconfirmed) return undefined;
-    if (status === 'started') return text.selectedWindowStarted;
-    return status === 'full' ? text.selectedWindowFull : undefined;
-  };
-  const problemText = bookingError ?? windowProblem();
 
   return (
     <form
@@ -139,8 +121,8 @@ const BookingForm = ({ ground, window, now, bookingAttempt }: BookingFormProps) 
       )}
       {/* Not disabled while sending, because that would lose keyboard focus. The lock in
           useBookingAttempt ignores further taps. */}
-      <Button type="submit" aria-disabled={isPending} disabled={!canBook}>
-        {isPending ? text.submitting : text.submit}
+      <Button type="submit" aria-disabled={bookingAttempt.isPending} disabled={!canBook}>
+        {bookingAttempt.isPending ? text.submitting : text.submit}
       </Button>
     </form>
   );
