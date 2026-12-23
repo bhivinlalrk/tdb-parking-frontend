@@ -18,6 +18,11 @@ export const ml: Text = {
   dateUnavailable: (shown) =>
     `ഈ ലിങ്കിലെ തീയതി ലഭ്യമല്ല. പകരം ഇന്നത്തെ തീയതി (${shown}) കാണിക്കുന്നു.`,
 
+  share: 'പങ്കിടുക',
+  shareLink: 'ലിങ്ക് പങ്കിടുക',
+  linkCopied: 'ലിങ്ക് പകർത്തി',
+  copyByHand: 'ഈ ലിങ്ക് പകർത്തുക',
+
   windowsHeading: (ground, date) => `${ground}, ${date}`,
   timesNote: 'എല്ലാ സമയവും ഇന്ത്യൻ സമയമാണ് (IST).',
   windowsLoading: 'പാർക്കിംഗ് സമയങ്ങൾ ലോഡ് ചെയ്യുന്നു…',

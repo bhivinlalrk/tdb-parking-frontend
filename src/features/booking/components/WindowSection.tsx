@@ -2,9 +2,11 @@ import { useState } from 'react';
 import type { Ground } from '@/api/types';
 import AttemptStatus from '@/features/booking/components/AttemptStatus';
 import BookingForm from '@/features/booking/components/BookingForm';
+import ShareButton from '@/features/booking/components/ShareButton';
 import WindowItem from '@/features/booking/components/WindowItem';
 import { useWindows } from '@/features/booking/queries';
 import type { BookingAttemptState } from '@/features/booking/useBookingAttempt';
+import { selectionLink } from '@/features/booking/useSelection';
 import ErrorMessage from '@/features/shared/ErrorMessage';
 import Loading from '@/features/shared/Loading';
 import { useText } from '@/i18n/language';
@@ -29,6 +31,10 @@ const WindowSection = ({ ground, date, now, bookingAttempt }: WindowSectionProps
     && (result.isFromEarlierAttempt || result.booking.windowId === selectedId);
   const selectedWindow = isDone ? undefined : windows?.find(({ id }) => id === selectedId);
 
+  const heading = text.windowsHeading(
+    text.groundNames[ground.id] ?? ground.name, formatDate(date, text.locale)
+  );
+
   const handleSelect = (windowId: string) => {
     setSelectedId(windowId);
     if (result) clearResult();
@@ -36,15 +42,19 @@ const WindowSection = ({ ground, date, now, bookingAttempt }: WindowSectionProps
 
   return (
     <section aria-labelledby="windows-heading" className="space-y-4">
-      <div>
-        <h2 id="windows-heading" className="text-2xl font-bold text-stone-900">
-          {text.windowsHeading(
-            text.groundNames[ground.id] ?? ground.name, formatDate(date, text.locale)
-          )}
-        </h2>
-        <p className="mt-1 text-sm text-stone-600">
-          {windows && isFetching ? text.windowsUpdating : text.timesNote}
-        </p>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <div className="min-w-0 flex-1">
+          <h2 id="windows-heading" className="text-2xl font-bold text-stone-900">
+            {heading}
+          </h2>
+          <p className="mt-1 text-sm text-stone-600">
+            {windows && isFetching ? text.windowsUpdating : text.timesNote}
+          </p>
+        </div>
+        <ShareButton
+          link={selectionLink(ground.id, date)}
+          description={`${text.appTitle}: ${heading}`}
+        />
       </div>
       {isPending && <Loading label={text.windowsLoading} />}
       {/* A failed refresh keeps the last list, but says that it may be out of date. */}

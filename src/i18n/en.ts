@@ -18,6 +18,11 @@ export const en = {
   dateUnavailable: (shown: string) =>
     `The date in this link isn’t available. Showing today, ${shown}, instead.`,
 
+  share: 'Share',
+  shareLink: 'Share this link',
+  linkCopied: 'Link copied',
+  copyByHand: 'Copy this link',
+
   windowsHeading: (ground: string, date: string) => `${ground}, ${date}`,
   timesNote: 'All times are in Indian Standard Time.',
   windowsLoading: 'Loading parking windows…',
