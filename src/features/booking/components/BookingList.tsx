@@ -3,12 +3,14 @@ import { useBookings, useGrounds } from '@/features/booking/queries';
 import ErrorMessage from '@/features/shared/ErrorMessage';
 import Loading from '@/features/shared/Loading';
 import { en } from '@/i18n/en';
+import { useNow } from '@/lib/useNow';
 
 interface BookingListProps {
   phone: string;
 }
 
 const BookingList = ({ phone }: BookingListProps) => {
+  const now = useNow();
   const { data: bookings, isPending, isError, refetch } = useBookings(phone);
   const { data: grounds } = useGrounds();
 
@@ -39,6 +41,7 @@ const BookingList = ({ phone }: BookingListProps) => {
                 groundName={
                   grounds?.find(({ id }) => id === booking.groundId)?.name ?? booking.groundId
                 }
+                now={now}
               />
             ))}
           </ul>

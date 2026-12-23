@@ -160,6 +160,8 @@ export const createMockApi = (overrides: Partial<MockApiConfig> = {}): ParkingAp
       if (hasStarted(booking.startsAt, config.now())) throw new ApiError('WINDOW_STARTED');
 
       booking.status = 'cancelled';
+      // A late retry must not be told that this booking is still confirmed.
+      bookingsByKey.forEach((made, key) => { if (made === booking) bookingsByKey.delete(key); });
       findWindow(booking.windowId).remaining += booking.vehicleNumbers.length;
       return booking;
     }, true)
