@@ -10,6 +10,10 @@ export const en = {
   groundsError: 'We couldn’t load the parking grounds.',
   groundsEmpty: 'No parking grounds are open right now.',
   dateLabel: 'Date',
+  groundUnavailable: (shown: string) =>
+    `The parking ground in this link isn’t available. Showing ${shown} instead.`,
+  dateUnavailable: (shown: string) =>
+    `The date in this link isn’t available. Showing today, ${shown}, instead.`,
 
   windowsHeading: (ground: string, date: string) => `${ground}, ${date}`,
   timesNote: 'All times are in Indian Standard Time.',
